@@ -1,0 +1,21 @@
+* text=auto
+*.cs text eol=lf
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.py text eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.boba binary
+*.bin binary
+*.blend binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.ttf binary
+*.nupkg binary
+*.wav binary
+*.ogg binary
+*.mp4 binary
+Game/Art/* linguist-generated=true
+Docs/Gallery/* linguist-generated=true
+.tools/** linguist-vendored=true
