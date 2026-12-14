@@ -148,9 +148,47 @@ signals={
  'Cheer':[(i*.054,.389,hz(n),.162,'bell',0) for i,n in enumerate((64,67,69,72,76,79,84))],
  'Storm':[(0,.773,114,.186,'wood',-72),(.024,.54,0,.144,'swish',0),(.104,.672,88,.183,'wood',-54)],
  'Sweep':[(i*.056,.102,361+i*92,.193,'wood',211) for i in range(5)],
- 'Bird':[(0,.158,1581,.094,'pipe',529),(.149,.158,1842,.082,'pipe',-144)]}
+ 'Bird':[(0,.158,1581,.094,'pipe',529),(.149,.158,1842,.082,'pipe',-144)],
+ # Two tactile shaker strokes, a foamy miss, a harmony and a trick catch.
+ 'TapLow':[(0,.208,458,.29,'wood',-102),(.013,.095,0,.13,'noise'),(.024,.17,hz(72),.116,'pluck',24)],
+ 'TapHigh':[(0,.191,682,.25,'wood',63),(.014,.109,0,.136,'swish'),(.041,.223,hz(79),.157,'bell',33)],
+ 'Fizz':[(0,.255,0,.166,'swish'),(.022,.185,494,.112,'pipe',-233),(.143,.164,338,.117,'wood',275),(.242,.138,218,.121,'wood',421)],
+ 'Harmony':[(i*.033,.402,hz(n),.156,'bell',0)for i,n in enumerate((69,76,81,84))]+[(0,.216,270,.207,'wood',-131)],
+ 'Rim':[(0,.152,241,.194,'wood',-93),(.02,.142,676,.09,'pluck',-72)],
+ 'Whoosh':[(0,.245,0,.19,'swish'),(.02,.236,491,.151,'pipe',748)]+[(.18+i*.07,.21,hz(n),.117,'bell',0)for i,n in enumerate((76,79,84))],
+}
 for n,notes in signals.items():
     a=blank(max(row[0]+row[1] for row in notes)+.04)
     for row in notes:note(a,*row)
     save(n,a)
 print('Rendered 3 regional scores and',len(signals),'event cues')
+# Companion music for the street bandstand, in seconds from the host count-in.
+# The tin hits themselves come from the players. Bass and soft reed answers
+# cue both windows even for a soloist. Keep timing aligned with StreetSession.
+patterns = ((.28,.72),(.245,.605),(.376,.754),(.197,.814))
+arrangements = (
+    ((0,0,0,0), (48,45,41,43), (72,76,79,76,77,81,79,72), 'pluck'),
+    ((0,1,0,1), (45,41,43,48), (76,81,84,81,79,74,76,72), 'pipe'),
+    ((2,0,2,0), (41,43,40,45), (69,72,74,79,76,71,72,69), 'wood'),
+    ((3,0,1,2), (48,43,45,48), (79,84,86,79,81,76,79,84), 'bell'),
+)
+for zone,(bars,roots,lead,voice) in enumerate(arrangements):
+    song=blank(8.25)
+    for n in range(4):
+        b=1.46+n*1.58
+        note(song,b,.629,hz(roots[n]),.221,'bass')
+        note(song,b,.192,134,.177,'wood',-89)
+        note(song,b+.79,.534,hz(roots[n]+7),.187,'bass')
+        for s in range(8):
+            note(song,b+s*.1975,.063,0,.033 if s%2==0 else .019,'noise')
+        for j,pos in enumerate(patterns[bars[n]]):
+            clock=b+pos*1.58
+            k=lead[n*2+j]
+            note(song,clock-.185,.148,hz(k-2),.105,voice)
+            note(song,clock,.402,hz(k),.184,voice)
+            note(song,clock+.022,.31,hz(k-12),.114,'pluck')
+            note(song,clock+.137,.191,hz(k+12),.062,'bell')
+    for i,k in enumerate((60,64,67,72)):
+        note(song,7.79+.051*i,.301,hz(k),.113,'bell')
+    save('StreetJam'+str(zone),song)
+print('Rendered 4 street arrangements')

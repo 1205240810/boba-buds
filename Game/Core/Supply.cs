@@ -55,6 +55,7 @@ public partial class Shift
     public void ReturnToTown()
     {
         Stage = Stage.Plan;
+        ClearShow();
         MeetingId = -1;
         SceneState = Meeting.None;
         People = Count;
@@ -183,6 +184,7 @@ public partial class Shift
             if (!town)
             {
                 Deliveries++;
+                p.Refills++;
                 Shop.XP[3]++;
                 p.Helped++;
             }

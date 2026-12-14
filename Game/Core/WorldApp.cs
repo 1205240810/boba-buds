@@ -115,6 +115,32 @@ namespace Boba
                     s.Trip = 5;
                     s.Charge = 2;
                 }
+                if (Has("rhythm") || Has("catch"))
+                {
+                    var actor = s.Team[0];
+                    s.SpillX = 4.42f; s.SpillY = -1.87f;
+                    actor.X = s.Map.X[10]; actor.Y = s.Map.Y[10] + 1.31f;
+                    s.Target(actor,new Keys{ Walk=true,Station=10 });
+                    actor.X=actor.Tx; actor.Y=actor.Ty;
+                    actor.Walking=false;
+                    actor.Cup = new Cup{ Mask=3, Hands=1, Notes=1, Tried=1, Progress=.38f };
+                    if (Has("catch") && s.Count > 1)
+                    {
+                        actor.X = -2.07f; actor.Y = 1.68f;
+                        s.Team[1].X=actor.X+4.17f; s.Team[1].Y=actor.Y;
+                        s.Team[1].Cup = actor.Cup;
+                        s.Team[1].Cup.Progress=1;
+                        actor.Cup = default;
+                        s.Tick(1f/60,new Keys[]{default,new Keys{ Toss=true, To=1 },default,default});
+                    }
+                    else
+                    {
+                        actor.Walking=true; actor.Auto=10;
+                        actor.Tx=actor.X; actor.Ty=actor.Y;
+                        s.Interact(0,10,.016f,true);
+                    }
+                    if (s.Count == 4) s.Team[3].Show(PoseKind.Foam,1.17f);
+                }
                 if (Has("visit") || Has("treat"))
                 {
                     s.InviteVisitor();
@@ -147,6 +173,11 @@ namespace Boba
                 {
                     s.Gross = s.Goal + 49;
                     s.Tips = 18;
+                    if (Has("show"))
+                    {
+                        s.ShowTips=20; s.FlipServed=5; s.PerfectServed=3; s.DuetServed=4;
+                        s.Team[0].Foams=3; s.Together=8; s.Coop=32; s.Tips=62;
+                    }
                     s.Served = 8;
                     s.Longest = 5;
                     shop.XP[0] += 8;
@@ -163,6 +194,7 @@ namespace Boba
                 if (Has("vendor")) supplyMenu = true;
                 if (Has("carry")) { s.Team[0].Crate = 4; s.Team[0].Units = 6; }
                 if (Has("roster")) journal = 7;
+                if (Has("jamready")) s.Street.Gift = true;
             }
             else if (Has("profile")) Profiles();
             else if (Has("join"))
@@ -230,12 +262,50 @@ namespace Boba
                 page = 2;
                 preview = true;
             }
+            if (Has("stage") || Has("postcard") || Has("ensemble"))
+            {
+                page = 2;
+                StreetEnter(Has("postcard"));
+                var band = s.Street;
+                band.Area = s.Chapter;
+                if (Has("postcard") || Has("ensemble"))
+                    for (int zone = 0; zone <= s.Chapter; ++zone)
+                    {
+                        shop.RecordConcert(zone,8,false);
+                        if (s.Count>1) shop.RecordConcert(zone,5,true);
+                    }
+                if (Has("ensemble"))
+                {
+                    band.Begin(s.Chapter,1);
+                    band.Time = StreetSession.Lead + 2.15f * StreetSession.Measure;
+                    for (int j=0; j<s.Count; ++j)
+                    {
+                        room.Inputs[j] = new Keys{ OnStage=true };
+                        band.Scores[j] = band.Spent[j] = (byte)(j==1 ? 7 : 15);
+                        s.Team[j].Show(j==1 ? PoseKind.Foam : PoseKind.Duet,j==1 ? 1.17f : .665f);
+                    }
+                }
+            }
+            if (Has("portrait") && (AtStreet || s.Stage==Stage.Report))
+            {
+                InPortrait = true;
+                proof = Has("proof");
+                if (s.Stage==Stage.Report && Has("show") && s.Count>1)
+                {
+                    s.Team[1].Doubles=4;
+                    s.Team[1].Made=4;
+                    s.Team[2].Hits=8;
+                    s.Team[2].Made=4;
+                    s.Team[3].Served=8;
+                    s.Team[3].Flips=5;
+                }
+            }
             if (Has("compact"))
                 compact = true;
             if (Has("help"))
             {
                 overlay = 1;
-                lesson = Has("events") ? 2 : Has("notes") ? 4 : Has("saving") ? 5 : 0;
+                lesson = Has("beats") ? 6 : Has("events") ? 2 : Has("notes") ? 4 : Has("saving") ? 5 : 0;
             }
         }
         void Fresh()
@@ -254,6 +324,8 @@ namespace Boba
             room.Audio = Play;
             s.Persist = Save;
             last = Stage.Plan;
+            greeted = false;
+            StreetReset();
             tab = autoStop = -1;
             visitSerial = overlay = book = journal = confirm = 0;
             supplyMenu = false;
@@ -327,6 +399,7 @@ namespace Boba
         public void Update(Frame input, float dt)
         {
             t += dt;
+            PrintRequested = false;
             toastLife -= dt;
             opening -= dt;
             room.Pump(dt);
@@ -346,6 +419,7 @@ namespace Boba
                 page = 2;
             if (s.Stage != last)
             {
+                StreetReset();
                 visitSerial = 0;
                 supplyMenu = false;
                 autoStop = tab = -1;
@@ -388,6 +462,7 @@ namespace Boba
                 input.Next = false;
             }
             var disabled = new Frame { MouseX = -500, MouseY = -500 };
+            scene.OnBandstand = false;
             c.Begin(overlay != 0 ? disabled : input, t);
             int original = overlay;
             if (page == 0 || page == 1 || page == 3 || page == 4)
@@ -404,10 +479,19 @@ namespace Boba
                 scene.LocalPose = room.MyPose();
                 bool plan = s.Stage == Stage.Plan;
                 Keys keys = default;
-                CheckVisit();
+                if (Multi && !greeted)
+                {
+                    greeted = true;
+                    if (plan && !s.Team[me].Loaded) StreetEnter();
+                }
+                if (!AtStreet) CheckVisit();
+                else visitSerial = s.Team[me].VisitSerial;
                 if (discussing) keys = Conversation();
                 else if (plan && journal > 0)
                     Journal();
+                else if (InPortrait && (s.Stage == Stage.Report || plan && AtStreet)) keys = Portrait();
+                else if (plan && AtStreet)
+                    keys = Busk();
                 else if (plan && tab < 0 && !preview)
                 {
                     scene.Market(s, me, dt);
@@ -443,7 +527,7 @@ namespace Boba
                     c.F = disabled;
                 Overlay();
             }
-            if (toastLife > 0)
+            if (toastLife > 0 && !PrintRequested && !proof)
             {
                 float width = c.Width(toast, 19) + 50;
                 c.Round(720 - width / 2, 700, width, 52, 26, Ink, 232);
@@ -491,7 +575,7 @@ namespace Boba
             c.Icon(2, 55, 764, 25);
             c.Text(started ? "店铺存档   第 " + shop.Day + " 天  ·  " + shop.Stars + " 星" : "海风岛   ·   1 - 4 人合作", 77, 764, 17, Paper, -1);
             c.Round(1158, 749, 255, 37, 19, Ink, 155);
-            c.Text("F11 全屏    ·    M 声音    v3.0", 1285, 767, 15, White);
+            c.Text("F11 全屏    ·    M 声音    v3.1", 1285, 767, 15, White);
         }
         void StartHost(bool viaRelay)
         {

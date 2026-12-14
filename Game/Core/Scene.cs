@@ -174,9 +174,12 @@ namespace Boba
                 if (j == local && !plan)
                     Add("target", xs[j], ys[j], .044f, .797f + .034f * M.Cos(t * 5));
                 Doll(j, xs[j], ys[j], .035f, 1.044f, aa[j], true, gait[j] * M.Sin(t * 15), plan ? default : p.Cup,
-                     p.Shaking && !plan ? M.Sin(t * 22) : 0, plan && M.Sin(t * 2 + j) > .38f, p.Slip > 0 && !plan ? M.Sin(t * 19) * .77f : 0,
+                     p.Shaking && !plan ? ShakePose(p, t * 22) : 0, plan && M.Sin(t * 2 + j) > .38f, p.Slip > 0 && !plan ? M.Sin(t * 19) * .77f : 0,
                      !plan && p.Dash > 0 ? 1 : 0, (!plan && s.Afterglow > 0 && p.Served > 0 || !plan && s.Stage == Stage.Report && s.Win) ? .91f : 0,
-                     !plan && p.Act > 0 && !p.Shaking ? M.Sin(Math.Min(1, p.Act / .27f) * 3.14f) : 0, false, j * .437f, p.Record.Accessory, plan ? 0 : p.Crate);
+                     !plan && p.Act > 0 && !p.Shaking ? M.Sin(Math.Min(1, p.Act / .27f) * 3.14f) : 0, false, j * .437f, p.Record.Accessory, plan ? 0 : p.Crate,
+                     !plan && p.Gesture == PoseKind.Foam ? p.PoseTime : 0, !plan && p.Shaking,
+                     !plan && p.Gesture == PoseKind.Somersault ? p.PoseTime : 0);
+                if (!plan) Flourish(p, xs[j], ys[j], .035f, 1.044f, j);
                 MixEffects(s, j, dt, plan);
             }
             if (plan)

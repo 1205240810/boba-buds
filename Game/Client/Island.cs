@@ -18,6 +18,8 @@ public partial class Island : Node3D
     string photo;
     int ticks, exitCode;
     double untilExit = -1;
+    readonly AudioStreamPlayer[] arrangements = new AudioStreamPlayer[4];
+    int audibleSerial;
     readonly AudioStreamPlayer[] score = new AudioStreamPlayer[4];
     readonly float[] gain = new float[4];
     readonly Dictionary<Sound, AudioStreamPlayer> sounds = new();
@@ -90,6 +92,7 @@ public partial class Island : Node3D
         string[] names = { "lantern", "SaltAir", "RailWaltz", "Fireflies" };
         for (int i = 0; i < names.Length; i++)
         {
+            arrangements[i] = Track("StreetJam"+i, -6.3f);
             var music = score[i] = Track(names[i], -70f);
             music.MaxPolyphony = 1;
             if (music.Stream is AudioStreamWav wav)
@@ -111,10 +114,29 @@ public partial class Island : Node3D
         if (score[0] == null)
             return;
         int main = app.Scene.Area;
+        var band = app.Game.Street;
+        bool playing = app.Scene.OnBandstand && band.Live && !app.Muted;
+        for (int i = 0; i < arrangements.Length; ++i)
+        {
+            var tune = arrangements[i];
+            if (!playing || band.Area != i)
+            {
+                if (tune.Playing) tune.Stop();
+                continue;
+            }
+            // Join mid-bar, and resync only after a pause or a large network stall.
+            if (!tune.Playing || audibleSerial != band.Serial)
+            {
+                tune.Play(band.Time);
+                audibleSerial = band.Serial;
+            }
+            else if (Math.Abs(tune.GetPlaybackPosition() - band.Time) > .184f)
+                tune.Seek(band.Time);
+        }
         for (int i = 0; i < 4; i++)
         {
             var p = score[i];
-            float target = app.Muted || i != main ? 0 : app.Scene.PowerOff ? .046f : app.Scene.Show ? .48f : app.Screen == 2 && app.Game.Stage == Stage.Open ? .309f : .337f;
+            float target = app.Muted || i != main ? 0 : app.Scene.PowerOff ? .046f : app.Scene.OnBandstand && app.Scene.Show ? .065f : app.Scene.Show ? .48f : app.Screen == 2 && app.Game.Stage == Stage.Open ? .309f : .337f;
             gain[i] = Mathf.MoveToward(gain[i], target, dt * (app.Muted ? 3 : .465f));
             if (gain[i] > .0001f)
             {
@@ -126,7 +148,7 @@ public partial class Island : Node3D
                 p.Stop();
         }
         if (qa && ticks == 8)
-            GD.Print("AUDIO_TEST ", sounds.Count, " effects, ", score.Length, " scores; active=", score[main].Playing, " loop=", ((AudioStreamWav)score[main].Stream).LoopEnd);
+            GD.Print("AUDIO_TEST ", sounds.Count, " effects, ", score.Length, " scores, street=",arrangements[main].Playing," active=", score[main].Playing, " loop=", ((AudioStreamWav)score[main].Stream).LoopEnd);
     }
     public override void _Input(InputEvent input)
     {
@@ -155,6 +177,18 @@ public partial class Island : Node3D
             return;
         switch (k.Keycode)
         {
+            case Key.F8:
+                keys.Shutter = true;
+                break;
+            case Key.R:
+                keys.Beat = true;
+                break;
+            case Key.B:
+                keys.Album = true;
+                break;
+            case Key.T:
+                keys.Ready = true;
+                break;
             case Key.E:
                 keys.Use = true;
                 break;
@@ -181,7 +215,7 @@ public partial class Island : Node3D
                 keys.Enter = true;
                 break;
             case Key.P:
-                keys.Toggle = true;
+                keys.Toggle = keys.Portrait = true;
                 break;
             case Key.M:
                 keys.Mute = true;
@@ -262,6 +296,8 @@ public partial class Island : Node3D
             hud.Visible = false;
         hud.QueueRedraw();
         ticks++;
+        if (app.PrintRequested && (!qa || Playthrough.Running) && DisplayServer.GetName() != "headless")
+            PrintPortrait(app);
         if (Playthrough.Running && !string.IsNullOrEmpty(Playthrough.Photo))
         {
             if (DisplayServer.GetName() != "headless")
@@ -270,6 +306,19 @@ public partial class Island : Node3D
         }
         if (photo != "" && ticks == (int.TryParse(Value("frames"), out int n) ? Math.Max(n, 3) : 32))
             Capture(photo, true);
+    }
+    async void PrintPortrait(WorldApp origin)
+    {
+        try
+        {
+            await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+            using var frame = GetViewport().GetTexture().GetImage();
+            string folder = Path.Combine(Storage.Folder, "Photos");
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "Boba-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".png");
+            origin.PrintFinished(!File.Exists(path) && frame.SavePng(path) == Error.Ok);
+        }
+        catch (Exception) { origin.PrintFinished(false); }
     }
     async void Capture(string path, bool quit)
     {
@@ -289,6 +338,11 @@ public partial class Island : Node3D
         {
             GetTree().Quit(result);
             return;
+        }
+        foreach (var player in arrangements)
+        {
+            player.Stop();
+            player.Stream = null;
         }
         foreach (var player in score)
         {

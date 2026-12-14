@@ -15,6 +15,7 @@ namespace Boba
             if (key.Packet > 0) p.Ack = key.Packet;
             if (key.Sequence > 0) p.Receipt = key.Sequence;
             p.Act -= dt;
+            p.WasMixing = p.Shaking;
             p.Shaking = false;
             p.MessageTime -= dt;
             p.Slip -= dt;
@@ -24,6 +25,12 @@ namespace Boba
             p.CallTimer -= dt;
             p.ShakeSound -= dt;
             bool town = Stage == Stage.Plan;
+            if (town && key.OnStage && !p.Loaded)
+            {
+                p.Walking = p.Moving = false;
+                p.Vx = p.Vy = p.Dash = 0;
+                return;
+            }
             if (!town && key.Rally)
                 Rally();
             if (!town && key.Claim > 0)
@@ -59,7 +66,7 @@ namespace Boba
             if (key.Cargo > 0) { TakeBox(p, key.Cargo - 1); return; }
             if (town) { MarketInteraction(p, key); return; }
             if (key.Toss && !p.Loaded)
-                Pass(p);
+                Pass(p, key.To);
             if (key.Dump && p.Cup.Full)
             {
                 p.Cup = default;
@@ -218,11 +225,13 @@ namespace Boba
         {
             if (Stage == Stage.Plan)
             {
+                StreetTick(dt, keys);
                 for (int i = 0; i < 4; i++)
                 {
                     TickPlayer(i, keys[i], dt);
                     keys[i].ClearClicks();
-                    for (int j = 0; j < i; j++) Bump(Team[j], Team[i]);
+                    for (int j = 0; j < i; j++)
+                        if ((Street.Members & ((1<<j)|(1<<i))) == 0) Bump(Team[j], Team[i]);
                 }
                 return;
             }
@@ -241,6 +250,7 @@ namespace Boba
             SpillNext -= dt;
             ComboTime -= dt;
             FloatTime -= dt;
+            MusicTick(dt, keys);
             Flight(dt);
             if (ComboTime <= 0)
                 Combo = 0;
@@ -325,8 +335,10 @@ namespace Boba
             foreach (int n in XP0)
                 w.Write(n);
             WriteEvents(w);
+            WriteMusic(w);
         }
-        public void Read(BinaryReader r)
+        public void Read(BinaryReader r) => Read(r, true);
+        internal void Read(BinaryReader r, bool withMusic)
         {
             Shop = Shop.Read(r);
             Stage = (Stage)r.ReadByte();
@@ -382,6 +394,14 @@ namespace Boba
             for (int i = 0; i < 4; i++)
                 XP0[i] = r.ReadInt32();
             ReadEvents(r);
+            if (withMusic) ReadMusic(r);
+            else
+            {
+                // A v3.0 checkpoint can contain a cup mid-flight or at the mixer.
+                foreach (var p in Team) if (p.Shaking) p.MixId = NextBeatId();
+                for (int k=0; k<Throws.Length; k++)
+                    if (Throws[k].Active) Throws[k].Serial=NextBeatId();
+            }
             if (Queue < 0 || Queue > 6 || People < 1 || People > 4 || StartDay < 1 || DayStars < 0 || DayStars > 3)
                 throw new InvalidDataException();
         }

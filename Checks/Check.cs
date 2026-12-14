@@ -71,6 +71,8 @@ class Check
         if (args.Length > 0 && args[0] == "traffic") { TrafficCheck.Run(); return; }
         if (args.Length > 0 && args[0] == "tour") { TeamTour.Run(args.Length > 1 ? int.Parse(args[1]) : 391); return; }
         if (args.Length > 0 && args[0] == "camp") { VoyageCheck.Test(); return; }
+        if(args.Length==0 || args[0]=="rhythm") RhythmCheck.Run();
+        if(args.Length>0 && args[0]=="rhythm") return;
         PredictionCheck.Run();
         if (args.Length > 0 && args[0] == "latency") return;
         VisitCheck.Run();

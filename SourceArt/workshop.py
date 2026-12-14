@@ -134,6 +134,21 @@ for i,tag in enumerate(('fruitcart','lockers','postoffice','icebarge','pinwheel'
         rotor=copy('blades',(a,b-.34,1.685))
         animate(rotor,'rotation_euler',1,[1,60,120],[0,pi,2*pi])
 camera('商街相机',(-36,0,.63),31,.793,0,22.01)
+collection=folder('10 · 街角合奏 / Street sessions')
+for j in range(4):
+    for k in range(4):
+        w=-63+(k-1.5)*4.42; y=15*j-20
+        copy('lane',(w,y,0))
+        copy('boutique'+str(((j+1)%4,j,4,5)[k]),(w,y+2.412,.01))
+    copy('busk',(-63,y-1.27,0))
+    copy('fanstring',(-63,y+.622,0))
+    for side in (-1,1):
+        copy('streetlight',(-63+side*8.126,y+1.13,0))
+        copy('cabinet',(-63+side*5.646,y-1.533,0),1,-side*.403)
+    for i in range(4):
+        who=performer(i,-63+(i-1.5)*2.11,y-1.27,-(i-1.5)*.078,1.194,i%2==1,i%2==0)
+        who.location.z+=.212
+    camera('合奏相机 '+str(j+1),(-63,y-.4,2.01),29,.335,.048,18.86)
 scene.frame_start=1;scene.frame_end=120;scene.render.fps=30;scene.frame_set(1)
 scene.render.resolution_x=1920;scene.render.resolution_y=1080;scene.render.resolution_percentage=100
 scene.world.color=(.374,.698,.752)
@@ -145,4 +160,6 @@ for a in bpy.context.screen.areas:
         a.spaces.active.region_3d.view_camera_zoom=8
 for item in bpy.context.selected_objects:item.select_set(False)
 bpy.context.view_layer.objects.active=scene.camera
+exec(compile((art/'mesh_stamp.py').read_text(encoding='utf8'),str(art/'mesh_stamp.py'),'exec'))
+stamp_originals(out/'atelier.boba', assets)
 bpy.ops.wm.save_as_mainfile(filepath=str(art/'BobaBuds.blend'),compress=True)

@@ -55,7 +55,7 @@ public sealed partial class WorldApp
             if (p.Online)
             {
                 c.Text((j + 1) + "P  " + p.Record.Alias, x + w / 2, top + 22, 19, Ink);
-                string state = p.Loaded ? "搬货" : j == 0 ? "店长" : (room.Ready & (1 << j)) != 0 ? "就绪" : "逛街";
+                string state = p.Loaded ? "搬货" : j == 0 ? "店长" : (room.Ready & (1 << j)) != 0 ? "就绪" : (s.Street.Members & (1 << j)) != 0 ? "合奏" : "逛街";
                 c.Text(Menu.Duties[p.Duty] + " · " + state, x + w / 2, top + 52, 16, Ink);
                 if (j == me && c.Tap(x, top, w, 74)) CycleDuty();
             }
@@ -66,6 +66,8 @@ public sealed partial class WorldApp
     {
         var map = Layout.Town;
         var pos = c.Cam.Screen(map.X[i], map.Y[i], 0);
+        if (i == Plaza.Works) pos.X += 6;
+        if (i == Plaza.Gifts) pos.X += 6;
         pos.Y = (Plaza.North(i) ? 160 : 614) + 2.6f * M.Sin(t * 2.9f + i * 2);
         return pos;
     }
@@ -173,7 +175,7 @@ public sealed partial class WorldApp
             if (i == Plaza.Dock && p.Loaded && !build) label = "送到这里";
             if (i == Plaza.Works) label = !open ? "街坊·3天" : build ? "交工" : "街坊";
             if (i == Plaza.Gifts && !open) label = "回礼·6天";
-            float w = i is Plaza.Works or Plaza.Gifts ? 109 : open ? 159 : 178;
+            float w = i is Plaza.Works or Plaza.Gifts ? 107 : open ? 153 : 163;
             if (c.Button(label, pos.X - w / 2, pos.Y - 21, w, 42, focus ? Gold : near == i ? Teal : open ? Paper : 0xE7DCC9,
                          open ? 19 : 16, open ? Plaza.Icons[i] : 10))
             {
@@ -193,10 +195,18 @@ public sealed partial class WorldApp
             shop.WorkOrder != null ? "街坊委托  ·  " + shop.WorkOrder.Name + "需要一箱" + Menu.Ingredients[shop.WorkOrder.Ingredient] :
             shop.Waiting >= 0 ? "集市有已付货款的箱子，可直接领取" :
             HasShortage() ? "余料见底，开门前先去集市买一箱" : s.Boss ? "关底  ·  " + s.BossName + "   三轮验收" :
+            s.Street.Gift ? "合奏奖励就绪  ·  今天开门时茶气 +1" :
             s.Story.Story;
-        c.Text(guide, 548, 710, 19, Deep, -1, 255, 594);
+        c.Text(guide, 548, 710, 19, Deep, -1, 255, p.Loaded ? 594 : 403);
         c.Text(p.Loaded ? "WASD 移动   空格 冲刺   X 暂存   点招牌自动走过去" :
-          "WASD 移动   E 互动   空格 冲刺   点招牌前往   点工牌换主岗", 548, 751, 16, Subtle, -1, 255, 594);
+          "WASD 移动   E 互动   空格 冲刺   点工牌换主岗", 548, 751, 16, Subtle, -1, 255, p.Loaded ? 594 : 410);
+        if (!p.Loaded && (c.Button(s.Street.Live ? "R  加入合奏" : "R  街角合奏",968,700,184,60,s.Street.Live ? Gold : Teal,20)
+            || f.Beat || f.Album))
+        {
+            StreetEnter(f.Album);
+            return new Keys{ OnStage=true };
+        }
+        if (f.Ready && !Owner) room.ClientReady = !room.ClientReady;
         if (c.Button(build ? "去交工" : p.Loaded ? "去交货" : near >= 0 ? "E  " + Plaza.Signs[near] : tip == 0 ? "去采购" : "去店门", 1166, 700, 221, 60, Gold, 22, 13))
         {
             if (!p.Loaded && near >= 0) key.Use = true;

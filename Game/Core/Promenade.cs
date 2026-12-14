@@ -15,7 +15,15 @@ public sealed partial class Scene
         Show = s.Boss;
         crowd.Clear();
         t = c.T;
-        c.Cam.Set(0, 0, .61f, .791f, 0, 68.8f);
+        c.Cam.Set(0, 0, .61f, .727f, 0, 64.2f);
+        for (int side = -1; side <= 1; side+=2)
+        {
+            for (int n=0; n<3; n++)
+            {
+                float y = (n-1)*4.42f;
+                Add("boutique" + Neighbour(area,(n+(side>0 ? 2 : 0))%4),side*10.48f,y,-.372f,1,-side*1.571f);
+            }
+        }
         if (area == 0) Add("coast", 0, 0, -.48f, 1.25f);
         if (area == 2)
         {

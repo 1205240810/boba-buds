@@ -108,7 +108,7 @@ namespace Boba
             if (Owner)
             {
                 if (c.Button("走去集市", 699, 676, 224, 49, Cream, 18, 5)) Navigate(Plaza.Vendor);
-                c.Text("每 7 秒暂存  ·  打烊结算", 814, 744, 16, Subtle);
+                c.Text(s.Street.Gift ? "开门茶气 +1  ·  合奏奖励" : "每 7 秒暂存  ·  打烊结算", 814, 744, 16, s.Street.Gift ? Deep : Subtle);
                 if (c.Button("开门营业", 992, 675, 381, 66, Gold, 28, 13) || f.Enter)
                 {
                     if (s.CargoInTransit) Toast("还有伙伴在搬货，先送到收货仓再开门");
@@ -138,7 +138,7 @@ namespace Boba
             {
                 c.Text("大家都可以搬货", 704, 692, 19, Ink, -1);
                 c.Text("共享店铺成长进度", 704, 722, 17, Subtle, -1);
-                if (c.Button(room.ClientReady ? "已准备" : "我准备好了", 985, 675, 390, 67, room.ClientReady ? Teal : Gold, 25, 15))
+                if (c.Button(room.ClientReady ? "T  已准备" : "T  我准备好了", 985, 675, 390, 67, room.ClientReady ? Teal : Gold, 25, 15) || f.Ready)
                     room.ClientReady = !room.ClientReady;
             }
         }

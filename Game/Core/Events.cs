@@ -43,6 +43,10 @@ public partial class Shift
     public bool Trips => Script is 6 or 8 or 10 or 12 or 15 or 16;
     public bool Music => Script == 8 && Elapsed % 28 >= 15;
     public bool Lightning => Script is 7 or 15;
+    const float NoOutageAtClose = 10;
+    public bool OutagePending => Stage == Stage.Open && Lightning && !Broken &&
+        Fault > 0 && Time - Fault > NoOutageAtClose;
+    public bool WarnOutage => OutagePending && (!Trips || Fault <= 5 && Fault <= Trip);
     int StoryCount => Script switch
     {
         1 => FirstDrink > 0 && FirstDrink <= 60 ? 1 : 0,
@@ -128,8 +132,8 @@ public partial class Shift
         {
             if (!Broken)
             {
-                Fault -= dt;
-                if (Fault <= 0 && Time > 10)
+                Fault = Math.Max(0, Fault - dt);
+                if (Fault <= 0 && Time > NoOutageAtClose)
                 {
                     Broken = true;
                     RepairAge = 0;

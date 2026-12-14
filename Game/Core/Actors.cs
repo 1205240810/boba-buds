@@ -8,13 +8,22 @@ public sealed partial class Scene
     // All joints use Blender local space, with each foot planted independently.
     // Face details stay attached to the neck as it nods. Paws track the carried cup.
     void Doll(int k, float x, float y, float z, float size, float ang, bool crew, float walk = 0, Cup cup = default,
-        float shake = 0, bool wave = false, float spin = 0, float run = 0, float joy = 0, float reach = 0, bool disappointed = false, float seed = 0, int accessory = 0, int crate = 0)
+        float shake = 0, bool wave = false, float spin = 0, float run = 0, float joy = 0, float reach = 0, bool disappointed = false, float seed = 0, int accessory = 0, int crate = 0,
+        float foam = 0, bool mixer = false, float stunt = 0)
     {
         float time = t + k * .613f + seed;
         float pace = Math.Abs(walk);
         float skid = Math.Min(1, Math.Abs(spin) * 1.6f);
         float breath = M.Sin(time * 3.63f);
         float jump = joy > 0 ? .157f * Math.Max(0, M.Sin(time * 8)) * joy : 0;
+        // Keep both hands on the cup through a springing turn. The shadow stays put.
+        float turn = 1 - M.Clamp(stunt / .63f, 0, 1);
+        if (stunt > 0)
+        {
+            jump += 2.02f * turn * (1 - turn);
+            ang += 2 * MathF.PI * turn * turn * (3 - 2 * turn);
+            walk += M.Sin(turn * MathF.PI) * .79f;
+        }
         float baseZ = z + size * jump;
         float bob = .014f * breath + .072f * pace + .041f * Math.Abs(shake) - .078f * skid;
         float tilt = walk * .077f + spin * .65f + .03f * M.Sin(time * 2.2f) + .056f * shake;
@@ -46,7 +55,14 @@ public sealed partial class Scene
         Head((crew ? "face" : "friend") + k);
         if (k == 1)
             Head(crew ? "ears1" : "ears0", 0, 0, .515f, 1, .163f * walk + .057f * breath - .26f * run, .036f * shake);
-        if (crew && accessory == 0)
+        if (foam > 0)
+        {
+            float q = M.Clamp((1.2f - foam) * 3.6f, 0, 1);
+            float squeeze = 1 + .116f * M.Sin(q * MathF.PI * 4) * (1-q);
+            Head("whip", 0, -.06f, .652f + .51f * (1-q)*(1-q), 1.16f / squeeze, 0,
+                .13f * M.Sin(time * 11) * foam, 1.16f * squeeze);
+        }
+        if (crew && accessory == 0 && foam <= 0)
         {
             if (uniform != 2)
                 Head("cap" + k, 0, 0, .597f + .018f * pace, 1, walk * .037f, tilt * .082f);
@@ -76,7 +92,7 @@ public sealed partial class Scene
             Head(new[] { "garland", "sailhat", "bowler", "crown" }[accessory - 5], 0, -.03f, .614f, 1.08f);
             Part("necker", 0, -.326f, .575f + bob, .904f, 0, 0, 0, new[] { 0xE45366,0x2B80CC,0xEBAB27,0xC854AE }[accessory - 5]);
         }
-        if (accessory is >= 9 and <= 14)
+        if (foam <= 0 && accessory is >= 9 and <= 14)
         {
             int style = accessory - 9;
             Head(new[] { "blackcap", "mangohead", "headset", "artcap", "postcap", "blackcap" }[style],
@@ -131,7 +147,7 @@ public sealed partial class Scene
             }
             else if (cup.Full)
             {
-                hu = cupX + .188f * sg;
+                hu = cupX + .188f * sg + (mixer ? .065f * shake : 0);
                 hv = cupY - .041f;
                 hw = cupZ + .236f - .064f * shake * sg;
                 eu = u + .078f * sg;
@@ -166,7 +182,7 @@ public sealed partial class Scene
         else if (cup.Full)
         {
             float a = .38f * shake;
-            Part(CupModel(cup), cupX, cupY, cupZ, .771f, 0, a);
+            Part(mixer ? "shakertin" : CupModel(cup), cupX, cupY, cupZ, mixer ? .934f : .771f, 0, a);
             if (cup.Pressed)
                 Part(cup.Iced ? "icing" : area == 2 ? "paperwrap" : "stamp", cupX, cupY - (cup.Iced || area == 2 ? 0 : .18f), cupZ + (cup.Iced ? .51f : .244f), .81f, 0, a);
         }

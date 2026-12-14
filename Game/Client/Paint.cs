@@ -20,6 +20,7 @@ public partial class Island
     ShaderMaterial sea;
     readonly OmniLight3D[] bulbs = new OmniLight3D[7];
     int lastMood = -1;
+    float baseSun;
     bool compatible;
     DirectionalLight3D sun, rim;
     WorldEnvironment atmosphere;
@@ -166,7 +167,7 @@ public partial class Island
         bool night = scene.Night, festival = scene.Show;
         var g = app.Game;
         bool power = !scene.PowerOff, lamps = g.Shop.Has(2) && app.Screen == 2;
-        int mood = scene.WeatherDay * 1000 + area + 4 * (scene.Showcase ? 1 : 0) + 8 * (power ? 1 : 0) + 16 * (lamps ? 1 : 0) + 32 * (festival ? 1 : 0) + 64 * (scene.Rain ? 1 : 0) + g.Shop.Expansion * 128;
+        int mood = scene.WeatherDay * 1000 + (scene.OnBandstand ? 100000000 : 0) + area + 4 * (scene.Showcase ? 1 : 0) + 8 * (power ? 1 : 0) + 16 * (lamps ? 1 : 0) + 32 * (festival ? 1 : 0) + 64 * (scene.Rain ? 1 : 0) + g.Shop.Expansion * 128;
         if (lastMood != mood)
         {
             lastMood = mood;
@@ -180,10 +181,18 @@ public partial class Island
             sun.LookAt(new Vector3(sunset ? .754f : .43f, -1, -.511f), Vector3.Up);
             if (compatible)
             {
-                sun.LightEnergy *= .507f;
-                rim.LightEnergy *= .468f;
-                sky.AmbientLightEnergy *= 1.059f;
+                // In LDR a white foam cap clips before the rest of its key-lit
+                // face. Keep the warm bounce but soften directional highlights.
+                sun.LightEnergy *= night ? .342f : .235f;
+                rim.LightEnergy *= night ? .31f : .236f;
+                sky.AmbientLightEnergy *= night ? 1.097f : 1.037f;
+                sky.AmbientLightColor = Swatch(night ? scene.OnBandstand ? 0xE1C2E5 : 0xCEC1E7 : train ? 0xF6E4F1 : 0xFFEFF2);
+                if (night) rim.LightColor = Swatch(0xFFA792);
+                sky.AdjustmentEnabled = true;
+                sky.AdjustmentContrast = night ? .852f : .938f;
+                sky.AdjustmentSaturation = .956f;
             }
+            baseSun = sun.LightEnergy;
             sky.GlowEnabled = !compatible && (night || scene.Showcase || sunset);
             sky.GlowIntensity = night ? .76f : .374f;
             sky.GlowBloom = night ? .124f : .021f;
@@ -197,17 +206,23 @@ public partial class Island
                 l.Visible = night || lamps && i < 3 || festival;
                 float x = i < 3 ? (i - 1) * 5.69f : i < 5 ? (i == 3 ? -1 : 1) * g.Map.Half : (i == 5 ? -1 : 1) * 3.44f;
                 l.Position = Pos(x, i < 3 ? g.Map.Depth + .628f : i < 5 ? .218f : -g.Map.Depth - .9f, i < 3 ? 3.74f : 3.138f);
+                if (scene.OnBandstand)
+                    l.Position = i < 4 ? Pos((i-1.5f)*4.42f,.428f,3.149f) : Pos((i-5)*4.93f,-2.685f,2.756f);
                 l.LightColor = Swatch(i == 2 || i == 4 ? 0xFF8463 : i == 1 || i == 6 ? 0xFFDB83 : 0xFFAB55);
-                l.LightEnergy = (night ? 3.9f : 1.29f) * (power ? 1 : .16f) * (compatible ? .28f : 1);
+                l.LightEnergy = (scene.OnBandstand ? night ? i < 4 ? 1.18f : 1.62f : .581f : night ? 3.9f : 1.29f) * (power ? 1 : .16f) * (compatible ? .28f : 1);
             }
         }
         if (festival)
         {
             for (int i = 0; i < bulbs.Length; i++)
-                bulbs[i].LightEnergy = (night ? 4.24f : 1.766f) * (compatible ? .28f : 1) * (1 + .33f * M.Sin(canvas.T * 5.71f + i * 2.223f));
+                bulbs[i].LightEnergy = (scene.OnBandstand ? night ? i < 4 ? 1.31f : 1.79f : .795f : night ? 4.24f : 1.766f) * (compatible ? .28f : 1) * (1 + .33f * M.Sin(canvas.T * 5.71f + i * 2.223f));
         }
-        if (scene.Rain && power && g.Fault < 1.65f)
-            sun.LightEnergy = .68f + 2.91f * MathF.Pow(MathF.Max(0, M.Cos(g.Fault * 14)), 14);
+        // A countdown can cross zero after the last scheduled outage.
+        // Fade back to normal instead of flashing through closing time.
+        bool flash = scene.Rain && g.OutagePending && g.Fault < 1.65f;
+        sun.LightEnergy = baseSun + (flash
+            ? (compatible ? .52f : 2.91f) * MathF.Pow(MathF.Max(0, M.Cos(g.Fault * 14)), 14)
+            : 0);
     }
     void RenderWorld()
     {

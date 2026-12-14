@@ -2,16 +2,18 @@
 
 blender --background SourceArt/BobaBuds.blend --python-exit-code 1 --python SourceArt/publish.py -- --only tea0 tea1
 Works on local mesh coordinates, corner normals and viewport diffuse colors.
-Unselected mesh records are carried over bit for bit. The .blend is never changed.
+Unselected and unedited records are preserved bit for bit. Use --rebuild to force rebaking. The .blend is never changed.
 """
 import sys, struct, math, argparse, bpy, os
 from pathlib import Path
 
 art = Path(__file__).resolve().parent
 exec(compile((art/'shading.py').read_text(encoding='utf8'),str(art/'shading.py'),'exec'))
+exec(compile((art/'mesh_stamp.py').read_text(encoding='utf8'),str(art/'mesh_stamp.py'),'exec'))
 base = art.parent/'Game'/'Art'/'atelier.boba'
 parser = argparse.ArgumentParser()
 parser.add_argument('--only',nargs='+',help='Names of library objects to export')
+parser.add_argument('--rebuild',action='store_true',help='Rebuild even unchanged original meshes')
 parser.add_argument('--out',type=Path,default=base)
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 library = bpy.data.collections['99 · 原始网格 / Mesh library']
@@ -68,10 +70,17 @@ target=args.out.resolve()
 if target.suffix.lower()!='.boba' or target==Path(bpy.data.filepath).resolve():raise ValueError('Target must be a .boba file')
 target.parent.mkdir(parents=True,exist_ok=True)
 temp=target.with_suffix('.boba.'+str(os.getpid())+'.tmp')
+rebuilt = 0
 with temp.open('xb') as packed:
     packed.write(original[:8])
     for name,start,end,length in records:
         packed.write(original[start:end])
-        packed.write(generate(name) if name in selected else original[end:end+length])
+        record = original[end:end+length]
+        if name in selected:
+            mesh = library.objects[name].data
+            if args.rebuild or mesh.get('_boba_stamp') != mesh_stamp(mesh, record):
+                record = generate(name)
+                rebuilt += 1
+        packed.write(record)
 os.replace(temp,target)
-print('Published',len(selected),'of',count,'mesh records to',target)
+print('Published',len(selected),'of',count,'mesh records to',target,'(rebuilt',rebuilt,')')

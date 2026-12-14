@@ -34,10 +34,10 @@ public partial class Shift
             writer.Write(p.Bump); writer.Write(p.CallTimer);
         }
     }
-    internal static Shift ReadSession(BinaryReader reader)
+    internal static Shift ReadSession(BinaryReader reader, bool withMusic = true)
     {
         var s = new Shift(new Shop());
-        s.Read(reader);
+        s.Read(reader, withMusic);
         if (s.Stage != Stage.Open || !s.Team[0].Online || s.StartDay != s.Shop.Day ||
             s.People != s.Count || !float.IsFinite(s.Time) || s.Time <= 0 || s.Time > s.Duration)
             throw new InvalidDataException();
@@ -85,7 +85,7 @@ public partial class Shift
 
 public static partial class Storage
 {
-    const int SessionFormat = 0x53455302;
+    const int PreviousSession = 0x53455302, SessionFormat = 0x53455303;
     public static string CurrentSession => FileName + ".shift";
     public static bool HasSession => File.Exists(CurrentSession) || File.Exists(CurrentSession + ".bak");
     public static FileStream Lease()
@@ -140,9 +140,10 @@ public static partial class Storage
                 var bytes = File.ReadAllBytes(path);
                 if (BitConverter.ToUInt32(bytes, bytes.Length - 4) != Hash(bytes, bytes.Length - 4)) throw new InvalidDataException();
                 using var r = new BinaryReader(new MemoryStream(bytes, false));
-                if (r.ReadInt32() != SessionFormat || !r.ReadBytes(32).SequenceEqual(Revision())) continue;
+                int format = r.ReadInt32();
+                if (format != PreviousSession && format != SessionFormat || !r.ReadBytes(32).SequenceEqual(Revision())) continue;
                 var card = r.ReadByte();
-                var restored = Shift.ReadSession(r);
+                var restored = Shift.ReadSession(r, format == SessionFormat);
                 if (r.BaseStream.Position != bytes.Length - 4 || card is < 1 or > 4) throw new InvalidDataException();
                 restored.OriginalCard = card;
                 Warning = path.EndsWith(".bak") ? "从备份恢复了营业进度" : "";

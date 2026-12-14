@@ -8,7 +8,10 @@ using Boba;
 static class Playthrough
 {
     static string file, pinFile, relay = "";
-    static int seat, step, lastServed = -1, cycle, chosen;
+    static int seat, step, lastServed = -1, cycle, chosen, taps;
+    static float stageOut;
+    static bool tookStage, triedCatch, tookPrint;
+    static int lastShake, played, lastSupport;
     static bool cloud, ended, photographed, groupPhoto;
     public static string Photo;
     static float t, last, quiet;
@@ -19,6 +22,8 @@ static class Playthrough
         if (idx < 0 || idx + 2 >= args.Length || !int.TryParse(args[idx + 1], out seat) || seat < 0 || seat > 3) return;
         string dir = args[idx + 2];
         Directory.CreateDirectory(dir);
+        // Keep the real F8 photo path isolated from the player’s profile.
+        Storage.Folder = Path.Combine(dir, "profiles", seat.ToString());
         int via = Array.IndexOf(args,"--via");
         if (via >= 0 && via + 1 < args.Length) relay = args[via + 1];
         cloud = Array.IndexOf(args,"--cloud") >= 0;
@@ -49,8 +54,16 @@ static class Playthrough
         {
             if (!ended)
             {
-                Log($"RESULT players={s.Count} gross={s.Gross} goal={s.Goal} served={s.Served} coop={s.Together} stars={s.DayStars} tips={s.Coop} belt={s.BeltCount} stamps={s.EventProgress} fixes={s.FastRepair} refills={s.Deliveries} boss={s.BossStep} visit={s.Choice}");
-                ended = true; quiet = t + (seat == 0 ? 3.1f : .83f);
+                Log($"RESULT players={s.Count} gross={s.Gross} goal={s.Goal} served={s.Served} coop={s.Together} stars={s.DayStars} tips={s.Coop} belt={s.BeltCount} stamps={s.EventProgress} fixes={s.FastRepair} refills={s.Deliveries} boss={s.BossStep} visit={s.Choice} double={s.PerfectServed} flips={s.FlipServed} harmony={s.DuetServed} extra={s.ShowTips}");
+                ended = true; quiet = t + (seat == 0 ? .39f : .95f);
+                if (seat==0) return new Frame{Portrait=true};
+            }
+            else if (seat==0 && !tookPrint)
+            {
+                tookPrint=true;
+                quiet=t+2.58f;
+                if(!app.InPortrait) {Log("FAIL missing portrait"); return idle;}
+                return new Frame{Shutter=true};
             }
             else app.Quit = true;
             return idle;
@@ -101,8 +114,74 @@ static class Playthrough
             }
             return idle;
         }
-        if (net.InTransit || net.Connecting || p.Walking) return idle;
         int id = net.Me;
+        if (s.Stage == Stage.Plan && app.AtStreet)
+        {
+            var b=s.Street;
+            if (b.Result)
+            {
+                if (stageOut==0)
+                {
+                    Log($"BAND total={b.Total} pairs={b.Pairs} gift={b.Gift} mine={b.ProgressAt(id)} best={s.Shop.ConcertBest(s.Chapter)} players={s.Count}");
+                    stageOut=t+.84f;
+                }
+                if (t>=stageOut) return Click(1126,61);
+                return idle;
+            }
+            if (s.Count!=4 || b.Members!=15) return idle;
+            if (!b.Live) return id==0 ? Click(982,710) : idle;
+            if (!b.Playing) return idle;
+            int bar=b.Bar;
+            float f=b.Progress-bar;
+            for (int q=0; q<2; q++)
+            {
+                int bit=1<<(bar*2+q);
+                float at=id==1 && bit==1 ? .036f : Tempo.At(b.Pattern(bar),q)-.045f;
+                if ((taps&bit)!=0 || f<at) continue;
+                taps|=bit;
+                return id%2==0 ? new Frame{Beat=true} : Click(994,706);
+            }
+            if (!tookStage && bar==1 && f>.39f) { Log("on stage together"); tookStage=true; }
+            return idle;
+        }
+        if (s.Stage==Stage.Open && !app.Picking && !net.Connecting)
+        {
+            int catchId=s.ToCatch(id);
+            if (catchId>=0)
+            {
+                ref var a=ref s.Throws[catchId];
+                if (a.Remaining/a.Duration < .65f && !triedCatch)
+                {
+                    triedCatch=true;
+                    Log("tap catch");
+                    return new Frame{Beat=true};
+                }
+                return idle;
+            }
+            triedCatch=false;
+            int assist=s.ToHelp(id);
+            if (assist>=0)
+            {
+                var other=s.Team[assist];
+                if (other.MixId!=lastSupport && Tempo.Good(other.Cup.Pattern,other.Cup.Progress))
+                {
+                    lastSupport=other.MixId;
+                    return new Frame{Beat=true};
+                }
+            }
+            if(p.Shaking && !p.Cup.Sealed)
+            {
+                if (lastShake!=p.MixId) { played=0; lastShake=p.MixId; }
+                int side=Tempo.Nearest(p.Cup.Pattern,p.Cup.Progress);
+                if ((played & (1<<side))==0 && p.Cup.Progress>=Tempo.At(p.Cup.Pattern,side)-.053f)
+                {
+                    played |= 1<<side;
+                    return side==0 ? new Frame{Beat=true} : Click(1051,693);
+                }
+                return idle;
+            }
+        }
+        if (net.InTransit || net.Connecting || p.Walking) return idle;
         if (s.Stage == Stage.Plan)
         {
             if (cycle < id + 1) { cycle++; return Click(91 + 122 * id, 715); }
@@ -169,6 +248,7 @@ static class Playthrough
         {
             if (p.Cup.Full && !p.Cup.Sealed) return At(p.X < 0 ? 10 : 11);
             if (p.Cup.Sealed && s.Chapter == 2 && !s.Belt.Full && !s.Team[3].Cup.Full) return At(17);
+            if (p.Cup.Sealed && s.Chapter != 2 && s.CanPass(id,3)) return Click(116,379);
             if (p.Cup.Sealed && !s.Tray.Full && s.Chapter != 2 || !p.Cup.Full && s.Tray.Full && !s.Tray.Sealed) return At(7);
         }
         if (id == 3)
@@ -180,6 +260,8 @@ static class Playthrough
             }
             if (!p.Cup.Full && s.Belt.Full && s.BeltTime <= 0) return At(18);
             if (s.Tray.Sealed && !p.Cup.Full) return At(7);
+            if (s.Chapter!=2 && !p.Cup.Full && !s.Tray.Full && s.Team[2].Cup.Full && !s.CanPass(2,id))
+                return At(7);
         }
         return idle;
     }

@@ -275,4 +275,5 @@ exec(compile((art/'shop.py').read_text(encoding='utf8'),str(art/'shop.py'),'exec
 exec(compile((art/'islands.py').read_text(encoding='utf8'),str(art/'islands.py'),'exec'))
 exec(compile((art/'festive.py').read_text(encoding='utf8'),str(art/'festive.py'),'exec'))
 exec(compile((art/'market.py').read_text(encoding='utf8'),str(art/'market.py'),'exec'))
+exec(compile((art/'street.py').read_text(encoding='utf8'),str(art/'street.py'),'exec'))
 exec(compile((art/'export.py').read_text(encoding='utf8'),str(art/'export.py'),'exec'))

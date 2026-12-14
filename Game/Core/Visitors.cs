@@ -79,7 +79,7 @@ public sealed record Visitor(int Day, int At, int Animal, int Hat, int Recipe, s
 public sealed partial class Shop
 {
     // Append-only visitor IDs. Zero is unseen, 1/2/3 identify the chosen ending,
-    // 4 means a missed or declined request. A settled encounter cannot pay twice.
+    // 4 means a missed or declined request. Slots 0..9 fit below the street scores (bits 32..63).
     public ulong Tales;
     public int Outcome(int id) => (int)(Tales >> (id * 3) & 7);
     public int VisitorsMet => Enumerable.Range(0,Visitor.Book.Length).Count(i => Outcome(i) != 0);

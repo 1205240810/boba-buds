@@ -94,7 +94,7 @@ namespace Boba
     }
     public struct Quad
     {
-        public float X, Y, W, H, U, V, A, B; public int Color, Alpha;
+        public float X, Y, W, H, U, V, A, B; public int Color, Alpha, Card;
         public Quad(float x, float y, float w, float h, float u, float v, float a, float b, int c, int alpha)
         {
             X = x;
@@ -105,6 +105,7 @@ namespace Boba
             V = v;
             A = a;
             B = b;
+            Card = 0;
             Color = c;
             Alpha = alpha;
         }
@@ -112,7 +113,7 @@ namespace Boba
     public sealed class Frame
     {
         public float MouseX, MouseY, DX, DY, Wheel, Turn;
-        public bool Click, Right, Use, Hold, Dash, Toss, Dump, Cancel, Enter, Backspace, Toggle, Settings, Tab, Mute, Next, Rally, Compact, Drag;
+        public bool Beat, Album, Ready, Portrait, Shutter, Click, Right, Use, Hold, Dash, Toss, Dump, Cancel, Enter, Backspace, Toggle, Settings, Tab, Mute, Next, Rally, Compact, Drag;
         public string Type = ""; public int Ping = -1;
         public bool Over(float x, float y, float w, float h) => MouseX >= x && MouseX < x + w && MouseY >= y && MouseY < y + h;
     }
@@ -151,6 +152,13 @@ namespace Boba
             Quads.Clear();
             Ate = false;
             Hover = 0;
+        }
+        public void Photo(int index, float x, float y, float w, float h, int alpha = 255)
+        {
+            const float width = 1536, height = 1024;
+            float ratio = Math.Min(width / w, height / h);
+            float a = w * ratio, b = h * ratio;
+            Quads.Add(new Quad(x, y, w, h, (width-a)/2, (height-b)/2, a, b, White, alpha) { Card = index + 1 });
         }
         public void Sprite(int id, float x, float y, float w, float h, int c = White, int alpha = 255)
         {

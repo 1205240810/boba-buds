@@ -172,6 +172,17 @@ static class VoyageCheck
         At(power, 16);
         At(power, 10);
         Require(!power.Broken && power.FastRepair == 1 && power.Team[0].Cup.Progress > .47f, "repair resumes");
+        var storm = Begin(41);
+        storm.Time = 18;
+        storm.Fault = 4;
+        storm.Trip = 7;
+        Require(storm.WarnOutage, "imminent outage before next float");
+        storm.Trip = 2;
+        Require(!storm.WarnOutage && storm.OutagePending, "earlier float keeps its timer");
+        storm.Time = 13;
+        Require(!storm.OutagePending && !storm.WarnOutage, "no last-minute false alarm");
+        Wait(storm, 4.2f);
+        Require(!storm.Broken && storm.Fault == 0 && !storm.OutagePending, "no negative final countdown or lingering flash");
         var belt = Begin(25);
         Prepare(belt, Take(belt));
         At(belt, 17);

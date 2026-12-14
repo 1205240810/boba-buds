@@ -16,7 +16,9 @@ namespace Boba
     public sealed partial class Room : IDisposable
     {
         public const int Port = 27527, RelayPort = 27529;
+        // Keep the relay envelope stable. Negotiate gameplay format before assigning seats.
         const int Magic = 0x4255420C;
+        const byte Rules = 31;
         class Link
         {
             public byte[] Nonce;
@@ -353,7 +355,7 @@ namespace Boba
                     var l = new Link(incoming.Dequeue()) { Last = clock };
                     links.Add(l);
                     if (Client)
-                        l.Write(Frame(w => { w.Write((byte)1); w.Write(Pin); }));
+                        l.Write(Frame(w => { w.Write((byte)1); w.Write(Pin); w.Write(Rules); }));
                 }
             }
         }
@@ -376,8 +378,14 @@ namespace Boba
                         l.Close();
                         return;
                     }
+                    if (r.BaseStream.Position >= r.BaseStream.Length || r.ReadByte() != Rules)
+                    {
+                        l.Write(Frame(w => { w.Write((byte)4); w.Write((byte)6); }));
+                        l.Close();
+                        return;
+                    }
                     l.Nonce = RandomNumberGenerator.GetBytes(32);
-                    l.Write(Frame(w => { w.Write((byte)6); w.Write(l.Nonce); }));
+                    l.Write(Frame(w => { w.Write((byte)6); w.Write(l.Nonce); w.Write(Rules); }));
                 }
                 else if (l.Id < 0 && kind == 7 && l.Nonce != null)
                 {
@@ -432,6 +440,12 @@ namespace Boba
                 {
                     l.Nonce = r.ReadBytes(32);
                     if (l.Nonce.Length != 32) { l.Close(); return; }
+                    if (r.BaseStream.Position >= r.BaseStream.Length || r.ReadByte() != Rules)
+                    {
+                        Error = "店长版本不同，请大家更新到 3.1 再联机";
+                        l.Close();
+                        return;
+                    }
                     var signature = key.Sign(l.Nonce);
                     l.Write(Frame(w => { w.Write((byte)7); w.Write((byte)Alias); w.Write(key.Public); w.Write(signature); }));
                 }
@@ -449,7 +463,7 @@ namespace Boba
                 else if (kind == 4)
                 {
                     int reason = r.ReadByte();
-                    Error = reason == 1 ? "房间码不对" : reason == 2 ? "已经满员啦" : reason == 4 ? "工牌正在使用，请更换工牌" : reason == 5 ? "店长的工牌册已满" : "正在营业，仅限原班伙伴重连";
+                    Error = reason == 6 ? "游戏版本不同，请大家更新到 3.1 再联机" : reason == 1 ? "房间码不对" : reason == 2 ? "已经满员啦" : reason == 4 ? "工牌正在使用，请更换工牌" : reason == 5 ? "店长的工牌册已满" : "正在营业，仅限原班伙伴重连";
                     l.Close();
                 }
                 else if (kind == 5 && l.Id > 0)
@@ -474,7 +488,7 @@ namespace Boba
             while (count-- > 0)
             {
                 byte v = r.ReadByte();
-                if (v <= (byte)Sound.Bird)
+                if (v <= (byte)Sound.Whoosh)
                     Audio?.Invoke((Sound)v);
             }
         }

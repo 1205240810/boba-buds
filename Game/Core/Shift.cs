@@ -9,7 +9,7 @@ namespace Boba
     }
     public enum Sound : byte
     {
-        Click, Coin, Pop, Pour, Shake, Dash, Slip, Ding, Finish, Lose, Buy, Bell, Pass, Ready, Horn, Chime, Firework, Stamp, Cheer, Storm, Sweep, Bird
+        Click, Coin, Pop, Pour, Shake, Dash, Slip, Ding, Finish, Lose, Buy, Bell, Pass, Ready, Horn, Chime, Firework, Stamp, Cheer, Storm, Sweep, Bird, TapLow, TapHigh, Fizz, Harmony, Rim, Whoosh
     }
     public class Order
     {
@@ -22,26 +22,42 @@ namespace Boba
             Max = Life = max;
         }
     }
-    public struct Cup
+    public partial struct Cup
     {
+        public int Notes, Tried;
+        // Short-lived host token for late input. Discarded with the cup.
+        internal int CatchToken;
         public int Mask, Hands; public float Progress; public bool Pressed, Sent, Iced, Handed;
         public bool Full => Mask != 0;
         public bool Sealed => Progress >= 1;
         public string Label => Menu.Cup(Mask, Sealed);
         public void Write(BinaryWriter w)
         {
-            w.Write((byte)Mask);
-            w.Write((byte)Hands);
+            // The original masks use 6 and 4 bits. Old cups have all spare bits clear.
+            w.Write((byte)((Mask & 63) | (Tried & 3) << 6));
+            w.Write((byte)((Hands & 15) | (Notes & 15) << 4));
             w.Write(Progress);
             w.Write(Pressed);
             w.Write(Sent);
             w.Write(Iced);
             w.Write(Handed);
         }
-        public static Cup Read(BinaryReader r) => new Cup { Mask = r.ReadByte() & 63, Hands = r.ReadByte() & 15, Progress = r.ReadSingle(), Pressed = r.ReadBoolean(), Sent = r.ReadBoolean(), Iced = r.ReadBoolean(), Handed = r.ReadBoolean() };
+        public static Cup Read(BinaryReader r)
+        {
+            int m = r.ReadByte(), h = r.ReadByte();
+            return new Cup
+            {
+                Mask = m & 63, Hands = h & 15, Tried = m >> 6, Notes = h >> 4,
+                Progress = r.ReadSingle(), Pressed = r.ReadBoolean(), Sent = r.ReadBoolean(),
+                Iced = r.ReadBoolean(), Handed = r.ReadBoolean()
+            };
+        }
     }
-    public struct Keys
+    public partial struct Keys
     {
+        public bool OnStage;
+        public TapKind Rhythm;
+        public int To, BeatId, Sample, Partner;
         public float X, Y, Tx, Ty; public bool Use, Hold, Dash, Toss, Dump, Call, Walk, Rally;
         public int Station, Ping, Claim, Cargo, Sequence, Response, Packet;
         public void Write(BinaryWriter w)
@@ -65,11 +81,21 @@ namespace Boba
             w.Write(Sequence);
             w.Write((byte)Response);
             w.Write(Packet);
+            WriteBeat(w);
         }
         static float Safe(float x) => float.IsNaN(x) || float.IsInfinity(x) ? 0 : M.Clamp(x, -12, 12);
-        public static Keys Read(BinaryReader r) => new Keys { X = Safe(r.ReadSingle()), Y = Safe(r.ReadSingle()), Tx = Safe(r.ReadSingle()), Ty = Safe(r.ReadSingle()), Use = r.ReadBoolean(), Hold = r.ReadBoolean(), Dash = r.ReadBoolean(), Toss = r.ReadBoolean(), Dump = r.ReadBoolean(), Call = r.ReadBoolean(), Walk = r.ReadBoolean(), Station = M.Limit(r.ReadInt32(), -1, Menu.StationCount - 1), Ping = M.Limit(r.ReadInt32(), 0, 5), Rally = r.ReadBoolean(), Claim = Math.Max(0, r.ReadInt32()), Cargo = M.Limit(r.ReadByte(), 0, 6), Sequence = Math.Max(0,r.ReadInt32()), Response = r.ReadByte(), Packet = Math.Max(0,r.ReadInt32()) };
+        public static Keys Read(BinaryReader r) => new Keys { X = Safe(r.ReadSingle()), Y = Safe(r.ReadSingle()), Tx = Safe(r.ReadSingle()), Ty = Safe(r.ReadSingle()), Use = r.ReadBoolean(), Hold = r.ReadBoolean(), Dash = r.ReadBoolean(), Toss = r.ReadBoolean(), Dump = r.ReadBoolean(), Call = r.ReadBoolean(), Walk = r.ReadBoolean(), Station = M.Limit(r.ReadInt32(), -1, Menu.StationCount - 1), Ping = M.Limit(r.ReadInt32(), 0, 5), Rally = r.ReadBoolean(), Claim = Math.Max(0, r.ReadInt32()), Cargo = M.Limit(r.ReadByte(), 0, 6), Sequence = Math.Max(0,r.ReadInt32()), Response = r.ReadByte(), Packet = Math.Max(0,r.ReadInt32()), OnStage = r.ReadBoolean(), To = M.Limit(r.ReadByte(),0,4), Rhythm = (TapKind)r.ReadByte(), BeatId = r.ReadUInt16(), Sample = r.ReadUInt16(), Partner = M.Limit(r.ReadByte(),0,3) };
         public void Merge(Keys b)
         {
+            OnStage = b.OnStage;
+            if (b.Toss) To = b.To;
+            if (b.Rhythm != TapKind.None)
+            {
+                Rhythm = b.Rhythm;
+                BeatId = b.BeatId;
+                Sample = b.Sample;
+                Partner = b.Partner;
+            }
             if (b.Packet != 0) Packet = b.Packet;
             if (b.Response != 0) Response = b.Response;
             if (b.Sequence != 0) Sequence = b.Sequence;
@@ -97,6 +123,8 @@ namespace Boba
         }
         public void ClearClicks()
         {
+            Rhythm = TapKind.None;
+            To = BeatId = Sample = Partner = 0;
             Claim = Cargo = Sequence = Response = Packet = 0;
             Use = Dash = Toss = Dump = Call = Walk = Rally = false;
         }
@@ -245,6 +273,7 @@ namespace Boba
         {
             if (Stage != Stage.Plan || CargoInTransit)
                 return;
+            BankConcert();
             People = Count;
             StartDay = Shop.Day;
             DayStartCash = Shop.Cash;
@@ -267,6 +296,7 @@ namespace Boba
             Array.Copy(Shop.XP, XP0, 4);
             SeedOrders(seed != 0 ? seed : unchecked(Environment.TickCount + Shop.Day * 1234), 0);
             StartEvents();
+            StartMusic();
             PrepareVisit();
             for (int i = 0; i < 4; i++)
                 Spawn(i, Team[i].Online);
@@ -396,9 +426,27 @@ namespace Boba
                 return Shop.Stock[i] > 0 ? i : 9;
             return x < 0 ? 10 : 11;
         }
+        // Count exact matches, including cups in transit. One finished cup
+        // cannot cover two identical orders. A marker still allows assistance.
+        bool InProduction(Order order, int worker)
+        {
+            int mask = Menu.Drinks[order.Recipe].Mask, demand = 0, made = 0;
+            foreach (var t in Tickets) if (t.Recipe == order.Recipe) demand++;
+            for (int i=0; i<Team.Length; i++)
+            {
+                var partner = Team[i];
+                if (i != worker && partner.Online && partner.Cup.Mask == mask &&
+                    (partner.Shaking || partner.Cup.Sealed || partner.Cup.Progress > 0))
+                    ++made;
+                if (Throws[i].Active && Throws[i].Drink.Mask == mask) ++made;
+            }
+            return made >= demand;
+        }
         public int Suggest(Worker p)
         {
             if (p.Loaded) return p.Cargo;
+            int worker = Array.IndexOf(Team, p);
+            if (worker >= 0 && !p.Cup.Full && Incoming(worker)) return -3;
             if (Broken)
                 return ServiceBox;
             if (Truck > 0 && Script == 11 && !p.Cup.Full)
@@ -418,11 +466,10 @@ namespace Boba
                 }
                 return Queue > 0 && Tickets.Count < Capacity ? 6 : (!Tray.Full && Tickets.Count > 0) ? 7 : -1;
             }
-            int worker = Array.IndexOf(Team, p);
             Order free = null;
             foreach (var o in Tickets)
             {
-                if (free == null && o.Assigned < 0)
+                if (free == null && o.Assigned < 0 && !InProduction(o,worker))
                     free = o;
                 if (worker >= 0 && o.Assigned == worker)
                 {
@@ -435,6 +482,7 @@ namespace Boba
                             return 12;
                         if (!p.Cup.Full && Belt.Mask == recipe.Mask && Chapter == 2)
                             return TakeBelt;
+                        if (!p.Cup.Full && InProduction(o,worker)) continue;
                         return Ingredient(recipe, p.Cup.Mask, p.X);
                     }
                 }
@@ -460,9 +508,9 @@ namespace Boba
                 return TakeBelt;
             if (p.Duty == 1 && Queue > 0 && Tickets.Count < Capacity)
                 return 6;
-            if (p.Duty == 4 && Extra.Sealed)
+            if (Shop.Has(4) && Extra.Sealed && Tickets.Exists(o => Menu.Drinks[o.Recipe].Mask == Extra.Mask))
                 return 12;
-            if (p.Duty == 2 && free != null)
+            if (p.Duty == 2 && free != null && Tray.Mask != Menu.Drinks[free.Recipe].Mask)
                 return Ingredient(Menu.Drinks[free.Recipe], 0, p.X);
             if (Tray.Full && (!Tray.Sealed || Tickets.Exists(o => Menu.Drinks[o.Recipe].Mask == Tray.Mask)))
                 return 7;
@@ -530,6 +578,8 @@ namespace Boba
                 p.Cup.Mask = m;
                 p.Cup.Hands |= 1 << id;
                 p.Cup.Progress = 0;
+                p.Cup.Tried = 0;
+                p.Cup.Notes &= Cup.Flip;
                 SoundAt(Sound.Pour);
                 p.MessageTime = 0;
             }
@@ -565,6 +615,7 @@ namespace Boba
                     return;
                 }
                 p.Cup = slot;
+                p.LastBeat = p.RecentlySealed = 0;
                 if (p.Cup.Full) { p.Cup.Handed = true; p.Cup.Hands |= 1 << id; }
                 slot = c;
                 p.Helped++;
@@ -605,6 +656,7 @@ namespace Boba
                 if (Shop.Special(t.Recipe))
                     tip += Shop.SpecialPay;
                 OrderFavor(t, c);
+                AddShowTips(c, ref tip);
                 AwardOrder(t, c, ref price, ref tip);
                 Gross += price;
                 Tips += tip;
@@ -644,24 +696,20 @@ namespace Boba
                     p.Walking = false;
                     return;
                 }
+                if (!p.WasMixing && !p.Shaking)
+                {
+                    p.MixId = NextBeatId();
+                    p.SupportMask = 0;
+                    p.RecentlySealed = 0;
+                }
                 p.Shaking = true;
-                p.Cup.Progress += dt * (.56f + .045f * Shop.Rank(1) + .03f * p.Record.Rank(1)) * (1 + .1f * Shop.Tools[0]) * (Cheer > 0 ? 1.32f : 1);
+                p.Cup.Progress += dt * MixRate(p);
                 if (p.ShakeSound <= 0)
                 {
                     SoundAt(Sound.Shake);
                     p.ShakeSound = .24f;
                 }
-                if (p.Cup.Sealed)
-                {
-                    p.Cup.Progress = 1;
-                    p.Cup.Hands |= 1 << id;
-                    p.Made++;
-                    Shop.XP[1]++;
-                    p.Record.XP[1]++;
-                    p.Say("封杯成功！", .92f);
-                    p.Walking = false;
-                    SoundAt(Sound.Ding);
-                }
+                if (p.Cup.Sealed) Seal(id, p);
             }
         }
     }

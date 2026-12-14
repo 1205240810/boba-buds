@@ -178,7 +178,7 @@ public sealed partial class Room
             {
                 var link = new Link(wire, 0) { Last = clock };
                 links.Add(link);
-                link.Write(Frame(w => { w.Write((byte)1); w.Write(Pin); }));
+                link.Write(Frame(w => { w.Write((byte)1); w.Write(Pin); w.Write(Rules); }));
             }
             else if (b[0] == 3 && Host && Connected)
             {

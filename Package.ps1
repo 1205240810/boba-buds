@@ -13,12 +13,16 @@ function Copy-TeaFiles([string]$from,[string]$into,[string]$filter='*'){
     New-Item -Path $into -ItemType Directory -Force|Out-Null
     Get-ChildItem -LiteralPath $from -File -Filter $filter | Where-Object {$_.Name -notlike 'Raylib*'} | Copy-Item -Destination $into -Force
 }
-Copy-TeaFiles 'Relay' 'Docs\Relay'
 if(!$Source){
     foreach($name in @('BobaIslands.exe','BobaIslands.pck','data_BobaIslands_windows_x86_64\BobaIslands.dll')){
         if(!(Test-Path -LiteralPath (Join-Path $game $name))){throw "Build first. Missing $name"}
     }
     foreach($filter in @('*.html','*.cmd','*.txt')){Copy-TeaFiles 'Docs' $game $filter}
+    # The source guide lives in Docs. The player guide sits next to Relay.
+    foreach($guide in Get-ChildItem -LiteralPath $game -Filter '*.html' -File){
+        $markup=[IO.File]::ReadAllText($guide.FullName)
+        [IO.File]::WriteAllText($guide.FullName,$markup.Replace('href="../Relay/','href="Relay/'),[Text.UTF8Encoding]::new($false))
+    }
     Copy-TeaFiles 'Docs\Gallery' "$game\Gallery" '*.png'
     Copy-TeaFiles 'Relay' "$game\Relay"
     Copy-TeaFiles 'Licenses' "$game\Licenses" '*.txt'
@@ -27,7 +31,7 @@ if(!$Source){
     $zip=[IO.Compression.ZipFile]::Open($temp,[IO.Compression.ZipArchiveMode]::Create,[Text.Encoding]::UTF8)
     try{
         $files=@()
-        foreach($sub in @('ArtTools','SourceArt','Game','Checks','Cloud','Licenses','Relay','Docs\Gallery','Docs\Relay')){
+        foreach($sub in @('ArtTools','SourceArt','Game','Checks','Cloud','Licenses','Relay','Docs\Gallery')){
             $files+=Get-ChildItem -LiteralPath $sub -Recurse -File -Force | Where-Object {
                 $_.FullName -notmatch '\\(\.godot|bin|obj|node_modules|__pycache__)\\' -and $_.Name -notmatch '(^Raylib|^(Stage|Verify)\.mjs$|\.(mp4|blend[0-9]+|tmp)$)'
             }

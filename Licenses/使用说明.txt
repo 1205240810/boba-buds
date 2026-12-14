@@ -1,6 +1,6 @@
-《摇摇茶社 · 海风合伙人》 Windows x64 版
+《摇摇茶社 · 海风合伙人》 3.1.0 街角合奏 Windows x64 版
 
-本版用 Godot .NET 和 C# 制作。Blender 负责建模，运行时直接读取导出的网格。背景音乐与交互音效由项目内音频程序合成。Blender 编辑器不属于 Windows 游戏文件。
+本版用 Godot .NET 和 C# 制作。Blender 负责建模，运行时直接读取导出的网格。背景音乐与交互音效由项目内音频程序合成。四张街坊来信的街景插画由内置图像生成工具生成，原图与提示词见工程中的 Docs/街景插画.md。Blender 编辑器不属于 Windows 游戏文件。
 
 Godot 引擎的授权文本见 Godot.txt。引擎相关第三方组件和 Jolt Physics 的授权见 Godot-Components.txt。
 随游戏发布的 .NET 运行时的授权和第三方声明见 DotNet.txt 及 DotNet-Notices.txt。

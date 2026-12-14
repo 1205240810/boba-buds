@@ -64,35 +64,70 @@ dialog img{display:block;width:100%;max-height:80vh;object-fit:contain}dialog .t
 @media(max-width:442px){.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}.menu a{padding:3px 0}.menu a:last-child{grid-column:span 2}.quad{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.cta,.chip{transition:transform .15s ease,box-shadow .15s ease}}
 @media print{header,dialog,.cta,.tool,footer,.postcard{display:none}body{color:black;background:white}.hero{min-height:0}.hero .wrap,.block{padding:18px 0}.hero .wrap{display:block}.head{margin-bottom:16px}.paper,figure,details{break-inside:avoid;box-shadow:none}}
+#jam{padding-top:35px}
+#demo{background:var(--mint);padding:24px;border:var(--border);border-radius:24px;box-shadow:var(--shadow);margin-top:25px}
+#demo .topline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+#demo .jam-layout{display:grid;grid-template-columns:1fr 166px;gap:28px;align-items:center;margin:28px 0 22px}
+#score{font-weight:800;color:var(--col)}
+#practice{position:relative;display:block;width:100%;height:44px;border:4px solid var(--ink);background:#785653;border-radius:40px}
+#practice .window{position:absolute;top:0;height:100%;width:28.4%;border-radius:40px;background:var(--honey);font-weight:900;line-height:35px}
+#practice .window.yes{background:#0c806d;color:white}
+#practice .window.no{background:#ffa899;color:var(--ink)}
+#sweep{position:absolute;top:-13px;left:0;transform:translateX(-50%);height:62px;width:13px;background:#fff;border:3px solid var(--ink);border-radius:20px;will-change:left}
+#practiceAction{display:flex;justify-content:center;align-items:center;min-height:57px}
+#practiceAction.hot{background:#117260;color:#fff}
+#demo select{border-radius:12px;background:var(--chalk);padding:5px 13px;border:var(--border);max-width:100%}
+#demo small{display:block}
+@media(max-width:625px){#demo{padding:20px}#demo .jam-layout{grid-template-columns:minmax(0,1fr);gap:19px}#demo h3{width:100%}#practiceAction{width:100%}#score{font-size:15px}}
+@media print{#demo{display:none}}
 </style>
 </head>
 <body id="top">
 <header><nav aria-label="手册目录">
 <a class="brand" href="#top"><img src="Gallery/cup.png" width="50" height="50" alt="">摇摇茶社<small>开店手册</small></a>
-<div class="menu"><a href="#start">第一杯</a><a href="#supply">手工补货</a><a href="#team">联机存档</a><a href="#guest">来客</a><a href="#town">经营</a><a href="#recipes">查配方</a><a href="#days">查关卡</a></div></nav></header>
+<div class="menu"><a href="#start">第一杯</a><a href="#jam">试节拍</a><a href="#supply">手工补货</a><a href="#team">联机存档</a><a href="#guest">来客</a><a href="#town">经营</a><a href="#recipes">查配方</a><a href="#days">查关卡</a></div></nav></header>
 <main>
 <div class="hero"><div class="wrap">
-<div><div class="kicker">海风合伙人　/　Windows 3.0</div>
+<div><div class="kicker">海风合伙人　/　Windows 3.1</div>
 <h1>今天，谁来<br><mark>摇第一杯茶？</mark></h1>
 <p class="intro">收银台在等人，货架上还有一箱鲜奶。带上工牌，和朋友一起把街角的小店开到海边、车站和灯市。</p>
 <div class="row"><a class="cta gold" href="#start">从第一天开始 ↗</a><a class="cta" href="#team">和朋友开房</a></div></div>
-<figure class="postcard"><button type="button" class="photo" aria-label="放大查看云雀车站广场"><img alt="四位合伙人戴着不同的回礼站在车站前的广场上" src="Gallery/reunion.png" width="1440" height="810"></button>
-<figcaption>云雀车站 · 伙伴们的回礼<span>1–4 人　/　48 天</span></figcaption></figure>
+<figure class="postcard"><button type="button" class="photo" aria-label="放大查看街角合奏"><img alt="四位合伙人在面包店前合奏，抢拍的伙伴顶着一朵奶盖" src="Gallery/street.png" width="1440" height="810"></button>
+<figcaption>花信街角 · 一起练八拍<span>1–4 人　/　48 天</span></figcaption></figure>
 </div></div>
 <section class="block wrap" id="start">
-<div class="head"><div><div class="kicker"><i>01</i> 海风合伙人</div><h2>街角的第一杯</h2></div><p>完整解压 Windows 版，双击 BobaIslands.exe 进入游戏。首次开店接过钥匙后，先走去右上方的店门。起始库存够做第一批茶。</p></div>
+<div class="head"><div><div class="kicker"><i>01</i> 海风合伙人</div><h2>街角的第一杯</h2></div><p>完整解压 Windows 版，双击 BobaIslands.exe 进入游戏。首次开店接过钥匙后，去广场右上方的店门。从合奏舞台也能直接点「去店门」。起始库存够做第一批茶。</p></div>
 <div class="duo align">
 <figure><button type="button" class="snap" aria-label="放大查看 第一天收银后，订单在上方。第一杯原味奶茶只放红茶和鲜奶。"><img src="Gallery/first.png" alt="第一天收银后，订单在上方。第一杯原味奶茶只放红茶和鲜奶。" loading="lazy" width="1440" height="810"></button><figcaption>第一天收银后，订单在上方。第一杯原味奶茶只放红茶和鲜奶。</figcaption></figure>
 <ol class="steps"><li><b>收银接单</b>广场点「进店营业」，再点「开门营业」。进店后点左下角收银台，确认订单上的原料。点单据可以认领。</li>
 <li><b>加红茶、鲜奶</b>点后排的红茶，等店员走到料机拿到茶，再点鲜奶。珍珠留给下一张需要它的订单。</li>
-<li><b>摇匀封杯</b>点中间的摇茶机等进度结束。用键盘时靠近摇茶机，按住 <kbd>E</kbd>。手里拿错了可以放交接台，或按 <kbd>X</kbd> 倒掉。</li>
+<li><b>摇匀封杯</b>点中间的摇茶机等进度结束，或跟着<a href="#jam"><u>金色区踩两拍</u></a>提前封杯。用键盘时靠近摇茶机，按住 <kbd>E</kbd>。手里拿错了可以放交接台，或按 <kbd>X</kbd> 倒掉。</li>
 <li><b>送到出餐口</b>普通杯送到前排右侧。后面还会出现冰签、花签和快送订单，先读小票。右侧「下一步」可以带你走到工位。</li></ol>
 </div>
 <div class="paper mt"><h3>键盘和鼠标</h3><div class="hints">
-<div><kbd>WASD / 方向键</kbd> 移动</div><div><kbd>E</kbd> 互动，按住摇茶</div><div><kbd>空格</kbd> 冲刺、扫珍珠</div><div><kbd>Q / 右键</kbd> 抛杯</div><div><kbd>X</kbd> 倒杯或退箱</div><div><kbd>F</kbd> 发动全队茶气</div><div><kbd>1 – 6</kbd> 喊话或选原料</div><div><kbd>Tab</kbd> 按住看配方</div><div><kbd>H</kbd> 精简界面</div><div><kbd>Esc / P</kbd> 营业菜单</div><div><kbd>F1</kbd> 游戏内指南</div><div><kbd>M / F11</kbd> 声音 / 全屏</div>
+<div><kbd>WASD / 方向键</kbd> 移动</div><div><kbd>E</kbd> 互动，按住摇茶</div><div><kbd>空格</kbd> 冲刺、扫珍珠</div><div><kbd>Q / 右键</kbd> 抛杯</div><div><kbd>X</kbd> 倒杯或退箱</div><div><kbd>F</kbd> 发动全队茶气</div><div><kbd>1 – 6</kbd> 喊话或选原料</div><div><kbd>Tab</kbd> 按住看配方</div><div><kbd>H</kbd> 精简界面</div><div><kbd>Esc / P</kbd> 营业菜单</div><div><kbd>R</kbd> 合奏、摇壶、接杯</div><div><kbd>B</kbd> 街坊来信</div><div><kbd>T</kbd> 店员准备</div><div><kbd>P / F8</kbd> 合影 / 保存</div><div><kbd>F1</kbd> 游戏内指南</div><div><kbd>M / F11</kbd> 声音 / 全屏</div>
 </div><p class="muted">鼠标点地面移动，点招牌或工位自动走过去。点击图片可放大查看。单人打开营业菜单会停表，普通联机菜单仍会计时。</p></div>
 <details class="mt"><summary>第一次找不到店门，或者想先看店铺全貌</summary><div class="details"><div class="trio">
 <figure><button type="button" class="snap" aria-label="放大查看 主页下方可选店铺与工牌。"><img src="Gallery/home.png" alt="主页下方可选店铺与工牌。" loading="lazy" width="1440" height="810"></button><figcaption>主页下方可选店铺与工牌。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 进店营业在广场右上方，锁住的摊位会写明开放日。"><img src="Gallery/hub.png" alt="进店营业在广场右上方，锁住的摊位会写明开放日。" loading="lazy" width="1440" height="810"></button><figcaption>进店营业在广场右上方，锁住的摊位会写明开放日。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 点「查看全店」可旋转与缩放镜头，点「开门营业」开始计时。"><img src="Gallery/gate.png" alt="点「查看全店」可旋转与缩放镜头，点「开门营业」开始计时。" loading="lazy" width="1440" height="810"></button><figcaption>点「查看全店」可旋转与缩放镜头，点「开门营业」开始计时。</figcaption></figure></div></div></details>
+</section>
+<section class="block wrap" id="jam">
+<div class="head"><div><div class="kicker"><i>R</i> 街角合奏</div><h2>把摇壶当成乐器</h2></div><p>联机进店前，大家在街角碰面。单人也能从广场按 <kbd>R</kbd> 上台。热身不消耗原料，任何人都能加入，也能提前去广场备货。</p></div>
+<div class="duo align"><figure><button type="button" class="snap" aria-label="放大查看 八拍由全队共同点亮。两个人命中同一个位置算一次同拍。"><img src="Gallery/street.png" alt="八拍由全队共同点亮。两个人命中同一个位置算一次同拍。" loading="lazy" width="1440" height="810"></button><figcaption>八拍由全队共同点亮。两个人命中同一个位置算一次同拍。</figcaption></figure>
+<ol class="steps"><li><b>听见鼓点再摇</b>在舞台按 <kbd>R</kbd> 开演。每小节有两段金色区，白线进入时按 <kbd>R</kbd> 或点节拍条。每人每段只能试一次，连续乱按容易被扣上奶盖。</li>
+<li><b>集齐六拍</b>四小节一共八拍，任何队员打中都算。合计命中六拍，所在街区留下邮戳，这次开门多 1 点茶气。再来一次可以刷新纪录，奖励不叠加。</li>
+<li><b>准备开店</b>点自己的工牌换主岗，店员按 <kbd>T</kbd> 准备，店长点「去店门」。想先去采购可点「逛广场」。</li></ol></div>
+<div id="demo"><div class="topline"><h3>试摇一杯</h3>
+<label>手感　<select id="variation"><option value="0">圆舞</option><option value="1">连跳</option><option value="2">后拍</option><option value="3">摇摆</option></select></label>
+<output id="score" aria-live="polite">两段金色区，各按一次</output></div>
+<div class="jam-layout"><button type="button" id="practice" aria-label="开始练习或摇壶"><span class="window">1</span><span class="window">2</span><span id="sweep"></span></button>
+<button type="button" class="cta gold" id="practiceAction">R　开始练习</button></div>
+<small>按 R 或点击上方按钮开始。这里练一小节，速度和街角合奏相同，不写入游戏。店内摇匀的速度还会受到精通、设备和茶气影响。</small></div>
+<div class="duo align mt"><div><h3>营业时也能合拍</h3>
+<p>点摇茶台，或走近后按住 <kbd>E</kbd>。原有操作仍可自动封杯。在每个金色区各按一次 <kbd>R</kbd>，每中一拍多 1 元小费，两拍都中就会提前封杯。</p>
+<p>空手站到调茶师附近，跟着节拍条按 <kbd>R</kbd>，帮忙合拍。两位调茶师分别摇中相近的节拍也行。合拍的每杯再多 1 元小费。</p>
+<p>点左侧亮金色的队友工牌定向抛杯，也可按 <kbd>Q</kbd> 抛给附近空手伙伴。接的人留空手就行。杯子飞来时踩中金色区，旋转接杯再多 2 元。<b>表演小费在出餐时结算，每杯最高 5 元。</b></p></div><figure><button type="button" class="snap" aria-label="放大查看 第一拍已经命中，等白线滑到右边的金色区再按一次 R。"><img src="Gallery/rhythm.png" alt="第一拍已经命中，等白线滑到右边的金色区再按一次 R。" loading="lazy" width="1440" height="810"></button><figcaption>第一拍已经命中，等白线滑到右边的金色区再按一次 R。</figcaption></figure></div>
+<div class="trio mt"><figure><button type="button" class="snap" aria-label="放大查看 杯子在飞，先留空手。旋转接杯每杯最多奖励一次。"><img src="Gallery/catch.png" alt="杯子在飞，先留空手。旋转接杯每杯最多奖励一次。" loading="lazy" width="1440" height="810"></button><figcaption>杯子在飞，先留空手。旋转接杯每杯最多奖励一次。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 按 B 或点舞台背后的邻店招牌，看四张街景插画和街坊来信。"><img src="Gallery/postcard.png" alt="按 B 或点舞台背后的邻店招牌，看四张街景插画和街坊来信。" loading="lazy" width="1440" height="810"></button><figcaption>按 B 或点舞台背后的邻店招牌，看四张街景插画和街坊来信。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 在舞台或打烊后按 P，合影会保留游戏昵称。"><img src="Gallery/portrait.png" alt="在舞台或打烊后按 P，合影会保留游戏昵称。" loading="lazy" width="1440" height="810"></button><figcaption>在舞台或打烊后按 P，合影会保留游戏昵称。</figcaption></figure></div>
+<div class="call"><b>留张合影再走</b>　舞台休息时按 1 到 4 可挥手、欢呼、转身、顶奶盖。打烊合影会给每位店员一份称号。个人动作次数包括还未卖出的杯子，表演小费只算已售出的。在合影界面按 <kbd>F8</kbd> 保存到本机 <code>%LOCALAPPDATA%\BobaBuds\Photos</code>，不含房间码和地址。</div>
 </section>
 <section class="block cream" id="supply"><div class="wrap">
 <div class="head"><div><div class="kicker"><i>02</i> 海风合伙人</div><h2>一箱原料，两段路</h2></div><p>开店前采购要送到收货仓。营业时料机见底，再从货架抱箱补进去。手里有杯也能搬，箱子送到后继续做原来的茶。</p></div>
@@ -107,18 +142,18 @@ dialog img{display:block;width:100%;max-height:80vh;object-fit:contain}dialog .t
 <p>从货架选箱后，看角色头顶和原料机上的提示。箱子走错地方会留在手里。后仓空了能付费急购 3 份，费用在打烊时扣除。营业期间按 <kbd>X</kbd> 会把箱子退回后仓。</p>
 <p>车站的货车到站后，去货台卸货可补后仓。分店供货和货车卸货都需要再把材料送进料机。</p></div>
 </div>
-<details class="mt"><summary>看一次四人配合补货</summary><div class="details"><div class="duo"><figure><button type="button" class="snap" aria-label="放大查看 腾讯云实测。1P 抱起鲜奶，2P 加料，3P 把做好的茶放上交接台，4P 准备送餐。"><img src="Gallery/team.png" alt="腾讯云实测。1P 抱起鲜奶，2P 加料，3P 把做好的茶放上交接台，4P 准备送餐。" loading="lazy" width="1440" height="810"></button><figcaption>腾讯云实测。1P 抱起鲜奶，2P 加料，3P 把做好的茶放上交接台，4P 准备送餐。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 搬运时「下一步」会提示同名料机，点下方按钮也能直接走过去。"><img src="Gallery/orders.png" alt="搬运时「下一步」会提示同名料机，点下方按钮也能直接走过去。" loading="lazy" width="1440" height="810"></button><figcaption>搬运时「下一步」会提示同名料机，点下方按钮也能直接走过去。</figcaption></figure></div></div></details>
+<details class="mt"><summary>看一次四人配合补货</summary><div class="details"><div class="duo"><figure><button type="button" class="snap" aria-label="放大查看 腾讯云实测。1P 抱着红茶补料，2P 配杯，3P 在摇茶台前，4P 等着送餐。"><img src="Gallery/team.png" alt="腾讯云实测。1P 抱着红茶补料，2P 配杯，3P 在摇茶台前，4P 等着送餐。" loading="lazy" width="1440" height="810"></button><figcaption>腾讯云实测。1P 抱着红茶补料，2P 配杯，3P 在摇茶台前，4P 等着送餐。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 搬运时「下一步」会提示同名料机，点下方按钮也能直接走过去。"><img src="Gallery/orders.png" alt="搬运时「下一步」会提示同名料机，点下方按钮也能直接走过去。" loading="lazy" width="1440" height="810"></button><figcaption>搬运时「下一步」会提示同名料机，点下方按钮也能直接走过去。</figcaption></figure></div></div></details>
 </div></section>
 <section class="block wrap" id="team">
 <div class="head"><div><div class="kicker"><i>03</i> 海风合伙人</div><h2>带上自己的工牌</h2></div><p>一家店的故事、现金、建设和每位伙伴的履历都存在店长电脑。房间码随开房变化，换个昵称仍能认出同一张工牌。</p></div>
 <div class="duo align">
 <div><ol class="steps"><li><b>各自选工牌</b>在主页底部点「店铺 / 工牌」。店长可选 3 份独立存档，每台电脑有 4 张个人工牌。不同玩家可以同名。</li>
-<li><b>店长开房</b>点「腾讯云开房」。进广场后点右上「复制邀请」，把整条邀请发给朋友。也可只发八位房间码。</li>
+<li><b>店长开房</b>点「腾讯云开房」。在合奏舞台或广场点「复制邀请」，把整条邀请发给朋友。也可只发八位房间码。</li>
 <li><b>朋友加入</b>同版本点「加入小店」，选腾讯云，按 <kbd>Ctrl + V</kbd> 粘贴后点击加入。新店员可在广场或打烊后加入。</li>
-<li><b>分工、准备、开门</b>点自己的工牌切换主岗，到店门准备。备料、摇茶、收银和跑堂都能互相帮。主岗只影响分工提示。</li></ol></div>
+<li><b>分工、准备、开门</b>点自己的工牌切换主岗，店员按 T 准备，店长到店门看计划。备料、摇茶、收银和跑堂都能互相帮。主岗只影响分工提示。</li></ol></div>
 <figure><button type="button" class="snap" aria-label="放大查看 换店铺会切换经营进度。要继续同一位店员的履历，请用原来的工牌。"><img src="Gallery/profile.png" alt="换店铺会切换经营进度。要继续同一位店员的履历，请用原来的工牌。" loading="lazy" width="1440" height="810"></button><figcaption>换店铺会切换经营进度。要继续同一位店员的履历，请用原来的工牌。</figcaption></figure>
 </div>
-<div class="call"><b>想让一杯茶经四双手？</b>　接单后让伙伴备料，在交接台放下，下一位取走摇匀，最后交给跑堂。按 Q 或右键能把杯子抛给附近空手的店员。参与人数每多一位，小费就多 2 元。每送出三杯能按 F 发动茶气，趁订单倒计时暂停时冲刺出餐。</div>
+<div class="call"><b>想让一杯茶经四双手？</b>　接单后让伙伴备料，在交接台放下，下一位取走摇匀，最后交给跑堂。按 Q 或右键能把杯子抛给附近空手的店员。参与人数每多一位，小费就多 2 元。茶气攒到三点可按 F 发动，趁订单倒计时暂停时冲刺出餐。</div>
 <div class="duo align mt"><figure><button type="button" class="snap" aria-label="放大查看 重开同一份店铺存档，在这个画面等人。点「开始计时」才恢复营业。"><img src="Gallery/resume.png" alt="重开同一份店铺存档，在这个画面等人。点「开始计时」才恢复营业。" loading="lazy" width="1440" height="810"></button><figcaption>重开同一份店铺存档，在这个画面等人。点「开始计时」才恢复营业。</figcaption></figure>
 <div><h3>中途退出，下次接着营业</h3>
 <p>店长约每 7 秒自动暂存。需要离开时，按 <kbd>Esc</kbd> 选<b>「暂存本局并离开」</b>。房间会关闭，之后原店长用原工牌选原店铺，重新开房并发新邀请。单人续玩直接点「接着营业」。</p>
@@ -127,10 +162,10 @@ dialog img{display:block;width:100%;max-height:80vh;object-fit:contain}dialog .t
 <details class="mt"><summary>断线、换电脑和旧版存档</summary><div class="details">
 <div class="duo"><div><p><b>掉线</b>　营业中只有当初一起开门的工牌可以重连。店长还在时，用原工牌加入当前房间。若店长和中继断开，店长可在广场或营业菜单点「重新开房」，请以新邀请为准。</p>
 <p><b>工牌冲突</b>　同一张工牌只能有一人在线。换名字不会创建一份新履历。普通掉线时，饮料会放到空交接台，台满则退回原料。全房暂存等人时则保留各人的手持物。</p>
-<p><b>局域网</b>　店长在「更多联机」创建，用可达地址和房间码加入。默认端口为 TCP 27527。另有可选的自建中继，说明见 <a href="Relay/说明.txt"><u>Relay 文件夹</u></a>。</p></div>
+<p><b>局域网</b>　店长在「更多联机」创建，用可达地址和房间码加入。默认端口为 TCP 27527。另有可选的自建中继，说明见 <a href="../Relay/说明.txt"><u>Relay 文件夹</u></a>。</p></div>
 <figure><button type="button" class="snap" aria-label="放大查看 腾讯云连接使用八位房间码。也可粘贴店长复制的完整邀请。"><img src="Gallery/join.png" alt="腾讯云连接使用八位房间码。也可粘贴店长复制的完整邀请。" loading="lazy" width="1440" height="810"></button><figcaption>腾讯云连接使用八位房间码。也可粘贴店长复制的完整邀请。</figcaption></figure></div>
 <p><b>备份</b>　关闭游戏后，在 Windows 文件资源管理器输入 <code>%LOCALAPPDATA%\BobaBuds</code>，复制整个目录到私有备份。店长保管 <code>Partners-1.boba</code> 等各店存档、<code>.shift</code> 暂存和各自的 <code>.bak</code>。每位玩家还要保留本机 <code>Crew-1.key</code> 等工牌文件，请勿公开分享。存档不会随腾讯云房间迁移。</p>
-<p><b>继承</b>　1 号店没有新版存档及备份时，会尝试读取本机的 Islands-v2.boba 或 Shop01.boba。旧版第 1、5、9、13 天对应新版第 1、13、25、37 天，其余按章内顺序顺延。想从头看新剧情，可以选空的 2 号或 3 号店。两代客户端不能混用。</p></div></details>
+<p><b>继承</b>　3.1 可直接读取 3.0 店铺与营业暂存。联机请所有人用 3.1。1 号店没有新版存档及备份时，会尝试读取本机的 Islands-v2.boba 或 Shop01.boba。旧版第 1、5、9、13 天对应新版第 1、13、25、37 天，其余按章内顺序顺延。想从头看新剧情，可以选空的 2 号或 3 号店。两代客户端不能混用。</p></div></details>
 </section>
 <section class="block noteBand" id="guest"><div class="wrap">
 <div class="head"><div><div class="kicker"><i>04</i> 海风合伙人</div><h2>门口来了位特别的客人</h2></div><p>48 天里有 6 次特别来访。大家商量时，营业、订单和场地事件一起停表。想保留惊喜，可以直接跳到下一节。</p></div>
@@ -274,7 +309,7 @@ dialog img{display:block;width:100%;max-height:80vh;object-fit:contain}dialog .t
 <figure><button type="button" class="snap" aria-label="放大查看 柠檬港湾，左侧加工冰饮，右侧船窗接船单。"><img src="Gallery/harbor.png" alt="柠檬港湾，左侧加工冰饮，右侧船窗接船单。" loading="lazy" width="1440" height="810"></button><figcaption>柠檬港湾，左侧加工冰饮，右侧船窗接船单。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 云雀车站，传送带上端投杯、下端取杯，杯套在左，月台在右。"><img src="Gallery/station.png" alt="云雀车站，传送带上端投杯、下端取杯，杯套在左，月台在右。" loading="lazy" width="1440" height="810"></button><figcaption>云雀车站，传送带上端投杯、下端取杯，杯套在左，月台在右。</figcaption></figure>
 <figure><button type="button" class="snap" aria-label="放大查看 流萤灯市，雷雨时去前排电箱修复供电。"><img src="Gallery/rain.png" alt="流萤灯市，雷雨时去前排电箱修复供电。" loading="lazy" width="1440" height="810"></button><figcaption>流萤灯市，雷雨时去前排电箱修复供电。</figcaption></figure><figure><button type="button" class="snap" aria-label="放大查看 最后一张考卷，先封杯，再根据签条去加工和送餐。"><img src="Gallery/boss.png" alt="最后一张考卷，先封杯，再根据签条去加工和送餐。" loading="lazy" width="1440" height="810"></button><figcaption>最后一张考卷，先封杯，再根据签条去加工和送餐。</figcaption></figure></div></div></details>
 </section></main>
-<footer><div class="wrap links"><b>摇摇茶社 · 海风合伙人　3.0</b><span>此手册可离线使用，筛选不会改动游戏存档。</span><a href="#top">回到页首 ↑</a></div></footer>
+<footer><div class="wrap links"><b>摇摇茶社 · 海风合伙人　3.1</b><span>此手册可离线使用，筛选不会改动游戏存档。</span><a href="#top">回到页首 ↑</a></div></footer>
 <dialog id="zoom" aria-label="实机截图"><img id="big" alt=""><div class="tool"><span id="desc"></span><button type="button" id="dismiss">关闭</button></div></dialog>
 <script>
 const one = s=>document.querySelector(s)
@@ -319,5 +354,69 @@ function nav(){
 }
 window.addEventListener('scroll',nav,{passive:true})
 nav()
+// A single bar for trying the exact four patterns in the game. No persistence.
+;(()=>{
+ const songs=[[.28,.72],[.245,.605],[.376,.754],[.197,.814]]
+ const field=one('#demo'), track=one('#practice'), status=one('#score'), button=one('#practiceAction'), mode=one('#variation')
+ const bands=all('#practice .window'), pointer=one('#sweep')
+ let start=0, active=false, won=0, spent=0, raf=0, notes
+ function reset(){
+  active=false
+  cancelAnimationFrame(raf)
+  notes=songs[Number(mode.value)]
+  bands.forEach((el,n)=>{ el.textContent=n+1; el.className='window'; el.style.left=100*(notes[n]-.142)+'%' })
+  pointer.style.left='0%'
+  won=spent=0
+  button.classList.remove('hot')
+  button.textContent='R  开始练习'
+  status.textContent='两段金色区，各按一次'
+ }
+ function advance(){
+  const f=(performance.now()-start)/1580
+  pointer.style.left=100*Math.min(1,Math.max(0,f))+'%'
+  if(f>=1){
+   active=false
+   status.textContent=won===2?'双拍命中！可以提前封杯':won===1?'命中一拍！这杯多 1 元小费':'奶盖上头！再试一次吧'
+   button.textContent='R  再练一杯'
+   button.classList.remove('hot')
+   return
+  }
+  const hot=notes.some((x,n)=>!(spent & 1<<n) && Math.abs(x-f)<=.142)
+  button.classList.toggle('hot',hot)
+  const label=f<0?'准备…':hot?'R  现在！':'R  摇壶'
+  if(button.textContent!==label)button.textContent=label
+  raf=requestAnimationFrame(advance)
+ }
+ function tap(){
+  if(!active){
+   reset()
+   active=true
+   start=performance.now()+720
+   status.textContent='白线进入金色区时按 R'
+   advance()
+   return
+  }
+  const at=(performance.now()-start)/1580
+  if(at<0 || at>=1)return
+  const side=at<(notes[0]+notes[1])/2 ? 0 : 1
+  if(spent & 1<<side)return
+  spent|=1<<side
+  const good=Math.abs(notes[side]-at)<=.142
+  if(good)won++
+  bands[side].textContent=good?'✓':'×'
+  bands[side].classList.add(good?'yes':'no')
+  status.textContent=(good?'命中！':at<notes[side]?'早了一点':'晚了一点')+'　'+won+' / 2 拍'
+ }
+ track.addEventListener('click',tap)
+ button.addEventListener('click',tap)
+ mode.addEventListener('change',()=>{reset();button.focus({preventScroll:true})})
+ document.addEventListener('keydown',e=>{
+  if(e.code!=='KeyR'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||one('dialog').open||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName))return
+  const box=field.getBoundingClientRect()
+  if(box.bottom>=80 && box.top<=innerHeight-80){e.preventDefault();tap()}
+ })
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)reset()})
+ reset()
+})()
 </script>
 </body></html>

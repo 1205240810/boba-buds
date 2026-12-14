@@ -100,6 +100,8 @@ namespace Boba
         }
         string GuideAction(Worker p, int k)
         {
+            if (p.Shaking && !p.Cup.Sealed) return "R 双拍封杯";
+            if (k == -3) return "留手接杯";
             if (k == -2)
                 return "等待交杯";
             if (k < 0)
@@ -135,7 +137,9 @@ namespace Boba
             c.Icon(s.Award ? 15 : 2, x + 29, 243, 24);
             c.Text(s.Award ? "挑战完成" : s.Boss ? "关底验收" : "今日印章", mid + 12, 242, 16, s.Award ? Deep : Ink);
             c.Text(s.Boss ? s.Trial : s.Story.Stamp, mid, 283, 16, Ink, 0, 255, w - 22);
-            c.Text((s.CurrentDay == 1 && s.Elapsed > 60 && !s.Award) ? "下次再试" : Math.Min(s.Story.Count, s.EventProgress) + " / " + s.Story.Count, mid, 319, 21, s.Award ? Deep : Subtle);
+            if (s.Boss && !s.BossClear)
+                c.Text("第 " + (s.BossStep+1) + " 轮  ·  " + s.BossGauge + " / " + s.BossNeed,mid,319,18,Deep);
+            else c.Text((s.CurrentDay == 1 && s.Elapsed > 60 && !s.Award) ? "下次再试" : Math.Min(s.Story.Count, s.EventProgress) + " / " + s.Story.Count, mid, 319, 21, s.Award ? Deep : Subtle);
             float y = 362;
             string status = "", timer = "";
             int timecol = Deep;
@@ -160,6 +164,12 @@ namespace Boba
                 status = s.Act == 1 ? "一幕 · 加冰" : s.Act == 2 ? "二幕 · 花印" : "终幕 · 花车";
                 timer = (int)Math.Ceiling(s.Act * s.Duration / 3 - s.Elapsed) + "s";
             }
+            else if (s.WarnOutage)
+            {
+                status = "电力预警";
+                timer = (int)Math.Ceiling(s.Fault) + "s";
+                if (s.Fault <= 5) timecol = 0xB83934;
+            }
             else if (s.Trips)
             {
                 status = s.Chapter == 1 ? "渡轮离港" : s.Chapter == 2 ? "列车发车" : "花车出发";
@@ -169,11 +179,6 @@ namespace Boba
             {
                 status = s.Fire > 0 ? "烟花加价" : "下轮烟花";
                 timer = s.Fire > 0 ? (int)Math.Ceiling(s.Fire) + "s" : (s.FireCycle - s.Served % s.FireCycle) + "杯";
-            }
-            else if (s.Lightning)
-            {
-                status = "电力预警";
-                timer = (int)Math.Ceiling(s.Fault) + "s";
             }
             else if (s.Script == 3)
             {
@@ -203,7 +208,7 @@ namespace Boba
                 c.Text("下一步", mid, y + 24, 16, Subtle);
                 c.Icon(suggest < 0 ? 4 : suggest < 6 ? 20 + suggest : suggest == 6 ? 19 : suggest == 9 ? 5 : suggest >= 14 ? SpecialIcon(suggest) : 27, x + 35, y + 63, 39);
                 c.Text(GuideAction(p, suggest), x + 107, y + 63, 18, Ink, 0, 255, 107);
-                if (c.Button("点击前往", x + 15, y + 92, 152, 37, Gold, 17, 0, suggest >= 0))
+                if (c.Button(p.Shaking && !p.Cup.Sealed ? "看下方节拍" : "点击前往", x + 15, y + 92, 152, 37, Gold, 17, 0, suggest >= 0 && !p.Shaking))
                 {
                     key.Walk = true;
                     key.Station = suggest;
@@ -254,13 +259,19 @@ namespace Boba
                 if (!a.Online)
                     continue;
                 float y = 178 + j * 67;
-                c.Panel(19, y - 30, 163, 59, 15, Paper, j == me ? Deep : Ink, 2, 2);
+                bool target = s.CanPass(me, j);
+                c.Panel(19, y - 30, 163, 59, 15, target ? Gold : Paper, j == me ? Deep : Ink, 2, 2);
                 c.Round(26, y - 22, 35, 42, 11, Menu.PlayerColor[j]);
                 c.Text((j + 1) + "P", 43, y, 15);
                 c.Text(a.Record.Alias + " · " + Menu.Duties[a.Duty], 71, y - 12, 15, Subtle, -1);
                 if (j == me && c.Tap(19, y - 30, 163, 59))
                     CycleDuty();
-                string held = a.Loaded ? "箱 · " + Menu.Ingredients[a.Cargo] + " ×" + a.Units : a.Cup.Full ? (a.Cup.Pressed ? "已加工 · " : "") + a.Cup.Label : "空手";
+                if (target && !f.Tab && c.Tap(19,y-30,163,59))
+                {
+                    key.Toss = true;
+                    key.To = j+1;
+                }
+                string held = target ? "点我抛杯" : a.Loaded ? "箱 · " + Menu.Ingredients[a.Cargo] + " ×" + a.Units : a.Cup.Full ? (a.Cup.Pressed ? "已加工 · " : "") + a.Cup.Label : "空手";
                 c.Text(held, 71, y + 10, 15, a.Cup.Sealed ? Deep : Ink, -1, 255, 102);
             }
             if (!compact && s.Rush > 0)
@@ -295,7 +306,7 @@ namespace Boba
                 int index = i == 10 && s.Chapter == 0 && p.X > 0 ? 11 : i;
                 Point a = StationPoint(i, true);
                 float x = a.X, y = a.Y;
-                int emphasis = suggest == index || s.Chapter == 0 && i == 10 && (suggest == 10 || suggest == 11) ? 2 : near == index ? 1 : 0;
+                int emphasis = !p.Shaking && (suggest == index || s.Chapter == 0 && i == 10 && (suggest == 10 || suggest == 11)) ? 2 : near == index ? 1 : 0;
                 if (i < 6)
                     Station(i, x, y, Menu.Ingredients[i] + " " + shop.Stock[i], Math.Min(106, (s.Map.X[1] - s.Map.X[0]) * c.Cam.Scale - 4), 20 + i, emphasis, ref key);
                 else
@@ -308,7 +319,7 @@ namespace Boba
                     Station(index, x, y, label, w, icon, emphasis, ref key);
                 }
             }
-            if (suggest >= 0 && helpSteps && !compact)
+            if (suggest >= 0 && !p.Shaking && helpSteps && !compact)
             {
                 Point pt = StationPoint(suggest);
                 float y = pt.Y - (suggest < 6 ? -21 : 10);
@@ -325,11 +336,12 @@ namespace Boba
             c.Panel(19, 744, 1402, 50, 19, Paper, Ink, 2, 3);
             c.Round(30, 751, 214, 36, 13, Teal);
             c.Text("E  " + s.ActionLabel(p, near), 136, 767, 17, White);
-            c.Text("WASD 移动   空格 冲刺   Q 抛杯   X 倒杯或退箱   F 茶气   Tab 配方   1-6 喊话   点单认领", 681, 768, 17, Ink);
+            c.Text("WASD 移动   空格 冲刺   Q 抛杯   R 踩拍   X 倒杯或退箱   F 茶气   Tab 配方   1-6 喊话   点单认领", 681, 768, 17, Ink);
             if (c.Button(compact ? "H  展开界面" : "H  精简界面", 1216, 752, 189, 31, Cream, 16))
                 compact = !compact;
             c.Icon(30, 1126, 767, 28);
             c.Bar(1147, 764, 43, 9, 1 - p.Cool / s.Cooldown, Gold);
+            bool beatHud = !f.Tab && TempoPad(p,ref key);
             if (f.Tab)
             {
                 c.Box(-2000, -2000, 5440, 4810, Ink, 118);
@@ -372,7 +384,7 @@ namespace Boba
                 var target = c.Cam.Screen(p.Tx, p.Ty, .1f);
                 c.Icon(16, target.X, target.Y, 21);
             }
-            if ((opening > 0 || s.NewsTime > 0) && !f.Tab)
+            if (!beatHud && (opening > 0 || s.NewsTime > 0) && !f.Tab)
             {
                 int a = (int)Math.Min(239, Math.Max(opening, s.NewsTime) * 360);
                 string tip = s.NewsTime > 0 ? s.News : s.Story.Rule;
@@ -380,7 +392,7 @@ namespace Boba
                 c.Round(720 - width * .5f, 680, width, 45, 20, Ink, a);
                 c.Text(tip, 720, 702, 19, Paper, 0, a, width - 30);
             }
-            if (p.Loaded || s.Boss)
+            if (!beatHud && (p.Loaded || s.Boss))
             {
                 string hint = p.Loaded ? "搬运 " + Menu.Ingredients[p.Cargo] + " × " + p.Units + "   ·   送到同名料机   X 退箱" :
                     s.BossName + "   " + (s.BossClear ? "三轮通过！" : "第 " + (s.BossStep + 1) + " 轮   " + s.Trial + "   " + s.BossGauge + " / " + s.BossNeed);
@@ -390,7 +402,7 @@ namespace Boba
                     c.Text(hint, 720, 699, 19, Ink);
                 }
             }
-            if (!p.Loaded && !f.Tab && opening <= 0 && s.NewsTime <= 0)
+            if (!beatHud && !p.Loaded && !f.Tab && opening <= 0 && s.NewsTime <= 0)
                 VisitorHint(p, ref key);
             return key;
         }
@@ -414,13 +426,14 @@ namespace Boba
             c.Text(award, 373, 333, 18, Deep, -1);
             c.Text("活动加价 " + s.ExtraGross + " 元已计入营业额", 723, 334, 17, Subtle);
             c.Text("分店分红 " + s.Dividends + " 元  ·  原料 +" + s.StockBonus, 1110, 334, 17, Subtle, 1);
-            c.Text("售出 " + s.Served + " 杯      超时 " + s.Missed + " 单      连单 " + s.Longest + "      合作 " + s.Together + " 杯（+" + s.Coop + "）      废弃 " + s.Waste + " 杯", 720, 384, 19, Ink);
+            c.Text("售出 " + s.Served + " 杯      超时 " + s.Missed + " 单      连单 " + s.Longest + "      合作 " + s.Together + " 杯（+" + s.Coop + "）      废弃 " + s.Waste + " 杯", 720, 368, 18, Ink);
+            ShowReport();
             for (int i = 0; i < 4; i++)
             {
                 float x = 319 + i * 203;
-                c.Round(x, 420, 193, 85, 17, 0xDAF0DB);
-                c.Text(Menu.Roles[i], x + 96, 443, 17, Deep);
-                c.Text(Menu.Level[shop.Rank(i)] + "  +" + (shop.XP[i] - s.XP0[i]), x + 96, 478, 21, Ink);
+                c.Round(x, 430, 193, 82, 17, 0xDAF0DB);
+                c.Text(Menu.Roles[i], x + 96, 452, 17, Deep);
+                c.Text(Menu.Level[shop.Rank(i)] + "  +" + (shop.XP[i] - s.XP0[i]), x + 96, 487, 21, Ink);
             }
             string next = s.FirstClear ? Voyage.Milestone(s.StartDay) : "";
             string news = s.Win ? s.FirstClear ? "下一站   " + Menu.Area(shop.Day) : "重温完成，回到第 " + shop.Day + " 天。" : "保留本日收入和精通，补好库存再试一次吧。";
@@ -437,14 +450,15 @@ namespace Boba
                 news = "来客回礼   ·   " + Keepsake.Items[s.MeetingId].Name + (shop.Progress >= 6 ? "   /   去回礼摊试戴" : "   /   去团队衣橱试戴");
             c.Text(news, 720, 551, 21, s.Win ? Deep : Subtle);
             c.Text(extra, 720, 599, 19, next != "" || s.Choice != 0 ? 0xA85722 : Subtle, 0, 255, 799);
-            if (c.Button("返回主页", 348, 651, 289, 66, Paper, 23, 17))
+            if (c.Button("返回主页", 323, 651, 202, 66, Paper, 22, 17))
             {
                 if (Multi)
                     overlay = 5;
                 else
                     Home();
             }
-            if (c.Button(!Owner ? "等待店长" : next != "" ? "拆开来信" : s.Win ? "准备下一天" : "重新备货", 670, 651, 420, 66, Gold, 25, next != "" ? 40 : 6, Owner) || (f.Enter && Owner))
+            if (c.Button("P  今日合影",543,651,221,66,Teal,21,26) || f.Portrait) InPortrait = true;
+            if (c.Button(!Owner ? "等待店长" : next != "" ? "拆开来信" : s.Win ? "准备下一天" : "重新备货", 783, 651, 333, 66, Gold, 24, next != "" ? 40 : 6, Owner) || (f.Enter && Owner))
             {
                 s.ReturnToTown();
                 tab = -1;

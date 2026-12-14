@@ -31,8 +31,13 @@ public partial class Island
         new(102,"--look --day 42"),
         new(115,"--play --four --compact --day 41 --reunion"),
         new(141,"--day 48 --play --late --four --reunion","最后一杯，赶上巡游的花车！"),
-        new(129,"--letter --day 49")
+        new(129,"--letter --day 49"),
+        new(302,"--day 1 --stage --four"),
+        new(148,"--day 25 --postcard --four"),
+        new(164,"--play --four --day 6","两拍封杯，下一棒转身接住！"),
+        new(103,"--day 41 --report --four --portrait --show --proof")
     };
+    static readonly int[] Sequence={0,21,1,2,23,3,4,5,6,7,8,9,10,11,22,12,13,14,15,16,17,18,19,24,20};
     int shot=-1, local;
     float u;
     bool film;
@@ -41,12 +46,13 @@ public partial class Island
         if(ticks==0)film=qa&&photo==""&&Array.IndexOf(args,"--reel")>=0;
         if(!film)return;
         local=ticks;
-        int next=0;
-        while(next<Storyboard.Length&&local>=Storyboard[next].Frames)local-=Storyboard[next++].Frames;
-        if(next==Storyboard.Length){film=false;app.Quit=true;return;}
+        int part=0;
+        while(part<Sequence.Length && local>=Storyboard[Sequence[part]].Frames) local-=Storyboard[Sequence[part++]].Frames;
+        if(part==Sequence.Length){film=false;app.Quit=true;return;}
+        int next=Sequence[part];
         var take=Storyboard[next];
         if(next!=shot){
-            if(shot>=0)GD.Print("END_TAKE ",shot," delivered=",app.Game.Served," coop=",app.Game.Coop," belt=",app.Game.BeltCount ," fix=",app.Game.FastRepair," stock=",app.Game.Deliveries," guest=",app.Game.Gift," cash=",app.Game.Shop.Cash," phase=",app.Game.BossStep);
+            if(shot>=0)GD.Print("END_TAKE ",shot," delivered=",app.Game.Served," coop=",app.Game.Coop," belt=",app.Game.BeltCount ," fix=",app.Game.FastRepair," stock=",app.Game.Deliveries," guest=",app.Game.Gift," cash=",app.Game.Shop.Cash," phase=",app.Game.BossStep," music=",app.Game.Street.Total," tricks=",app.Game.ShowTips," spin=",app.Game.FlipServed);
             shot=next;
             var sound=app.Sfx;
             app.Dispose();
@@ -74,6 +80,55 @@ public partial class Island
         }
         switch(shot)
         {
+            case 21:
+                var band=s.Street;
+                if(local==18)action.Beat=true;
+                for(int j=0;j<4;j++)
+                {
+                    Keys cue=new(){OnStage=true};
+                    if(band.Playing)
+                    {
+                        int bar=band.Bar, pattern=band.Pattern(bar);
+                        float at=band.Progress-bar;
+                        int side=Tempo.Nearest(pattern,at);
+                        bool early=j==1 && bar==1 && side==0 || j==3 && bar==2 && side==0;
+                        if((band.Spent[j] & (1<<(bar*2+side)))==0 && (early || at>=Tempo.At(pattern,side)-.055f+.027f*j))
+                        {
+                            if(j==0)action.Beat=true;
+                            else cue.Play(TapKind.Rehearse,band.Serial,band.Time);
+                        }
+                    }
+                    if(j!=0)app.Net.Inputs[j]=cue;
+                }
+                break;
+            case 22:
+                Tap(75,1035,687);
+                break;
+            case 23:
+                Go(12,0,10); Go(23,3,11);
+                Worker mixer=s.Team[0];
+                if(mixer.Shaking && !mixer.Cup.Sealed)
+                {
+                    float at=mixer.Cup.Progress;
+                    int side=Tempo.Nearest(mixer.Cup.Pattern,at);
+                    if(at>=Tempo.At(mixer.Cup.Pattern,side)-.019f && (mixer.Cup.Tried&(1<<side))==0)
+                    {
+                        action.Beat=true;
+                        if(side==0)app.Net.Inputs[1].Play(TapKind.Support,mixer.MixId,at,0);
+                    }
+                }
+                if(s.Team[3].Shaking && s.Team[3].Cup.Tried==0)
+                    app.Net.Inputs[3].Play(TapKind.Mix,s.Team[3].MixId,s.Team[3].Cup.Progress);
+                Tap(78,103,311);
+                int from=s.ToCatch(2);
+                if(from>=0)
+                {
+                    ref Toss toss=ref s.Throws[from];
+                    float reach=1-toss.Remaining/toss.Duration;
+                    if(reach>.465f)app.Net.Inputs[2].Play(TapKind.Catch,toss.Serial,reach);
+                }
+                Go(122,2,8);
+                break;
             case 1:
                 Go(7,0,Plaza.Vendor);Go(9,2,Plaza.Price);Go(17,3,Plaza.Club);
                 Tap(70,391,519);Go(83,0,Plaza.Dock);Go(131,0,Plaza.Gate);Go(126,1,Plaza.Vendor);break;
@@ -150,6 +205,14 @@ public partial class Island
         {
             w[p].Cup=new Cup{Mask=Menu.Drinks[s.Tickets[t].Recipe].Mask,Progress=1,Hands=1<<p};
         }
+        if(shot==23){
+            At(0,-.85f,1.79f); At(1,-2.53f,1.373f,.59f); At(2,2.675f,1.09f,-.68f); At(3,1.11f,1.274f);
+            w[0].Cup=new Cup{Mask=3,Hands=1};w[3].Cup=new Cup{Mask=7,Hands=8};
+            s.Queue=4;
+            for(int i=0;i<3;i++)s.Interact(1,6,.016f,true);
+            s.Tickets[0].Recipe=0;s.Tickets[1].Recipe=1;
+            return;
+        }
         if(shot==2){
             At(1,-4.3f,1.8f);At(3,-2.17f,.83f);At(2,2.1f,-1.4f);return;
         }
@@ -195,8 +258,12 @@ public partial class Island
             c.Panel(100,y+267,457,61,30,Paper,Ink,3,4);
             c.Icon(shot==0?27:2,140,y+297,42);
             c.Text(shot==0?"1 - 4 人合作   ·   一起开家奶茶店":"四家店的灯，一起亮了",343,y+297,24,Deep);
-        }else if(shot is 3 or 5 or 12 or 19 || shot==1&&local is >=76 and <114 || shot==2&&local is >=29 and <115){
+        }else if(shot is 3 or 5 or 12 or 19 || shot==23 && local>=71 || shot==1&&local is >=76 and <114 || shot==2&&local is >=29 and <115){
             c.Quads.Clear();
+            if(shot==23){
+                float at=(local-71)/93f;
+                c.Cam.Set(.212f+3.957f*at,1.303f-Math.Max(0,at-.559f)*7.07f,.973f,.482f,.092f-.226f*at,149.6f-18*at);
+            }
             if(shot==1)c.Cam.Set(-6.55f+4.15f*(local-76)/38f,2.49f,.89f,.55f,.05f,125);
             if(shot==2){
                 float path=(local-29)/86f;
@@ -208,7 +275,7 @@ public partial class Island
             if(shot==19)c.Cam.Set(-1.3f+1.98f*u,1.55f,2.36f,.54f-.105f*u,-.242f+.267f*u,53.8f-7.71f*u);
             float width=c.Width(take.Text,26)+111;
             c.Panel(720-width/2,694,width,67,31);
-            c.Icon(shot switch{1=>5,2=>27,3=>22,5=>40,12=>36,_=>43},720-width/2+42,727,47);
+            c.Icon(shot switch{1=>5,2=>27,3=>22,5=>40,12=>36,23=>27,_=>43},720-width/2+42,727,47);
             c.Text(take.Text,745,727,26);
         }
         int left=take.Frames-local;
